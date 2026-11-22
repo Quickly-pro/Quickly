@@ -25,6 +25,40 @@ export default class ErrorBoundary extends Component<Props, State> {
   componentDidCatch(error: Error, errorInfo: ErrorInfo) {
     console.error('[ErrorBoundary] Page crashed:', error, errorInfo);
     this.setState({ errorInfo });
+
+    // ── Auto-recuperación del "Failed to fetch dynamically imported module"
+    // Este error aparece cuando el Service Worker viejo cachea nombres de
+    // JS que ya no existen después de un deploy. Intentamos 3 cosas:
+    //   1. Desregistrar todos los SW.
+    //   2. Vaciar caches (caches API).
+    //   3. Recargar la página una sola vez (marcada en sessionStorage
+    //      para evitar bucle infinito si el problema persiste).
+    const msg = `${error?.name || ''} ${error?.message || ''}`.toLowerCase();
+    const isChunkMiss =
+      msg.includes('failed to fetch dynamically imported module') ||
+      msg.includes('importing a module script failed') ||
+      msg.includes('loading chunk') ||
+      msg.includes('loading css chunk');
+
+    if (isChunkMiss) {
+      const already = sessionStorage.getItem('quickly_sw_recovered') === '1';
+      if (!already) {
+        sessionStorage.setItem('quickly_sw_recovered', '1');
+        (async () => {
+          try {
+            if ('serviceWorker' in navigator) {
+              const regs = await navigator.serviceWorker.getRegistrations();
+              await Promise.all(regs.map(r => r.unregister()));
+            }
+            if ('caches' in window) {
+              const keys = await caches.keys();
+              await Promise.all(keys.map(k => caches.delete(k)));
+            }
+          } catch { /* ignore */ }
+          window.location.reload();
+        })();
+      }
+    }
   }
 
   reset = () => {
@@ -35,6 +69,48 @@ export default class ErrorBoundary extends Component<Props, State> {
     if (!this.state.hasError) return this.props.children;
 
     const { error, errorInfo } = this.state;
+    const msg = `${error?.name || ''} ${error?.message || ''}`.toLowerCase();
+    const isChunkMiss =
+      msg.includes('failed to fetch dynamically imported module') ||
+      msg.includes('importing a module script failed') ||
+      msg.includes('loading chunk');
+
+    // Vista especial para el error de versión vieja cacheada
+    if (isChunkMiss) {
+      return (
+        <div className="max-w-xl mx-auto p-6">
+          <div className="bg-amber-50 dark:bg-amber-900/10 border border-amber-200 dark:border-amber-800 rounded-xl p-6 text-center">
+            <div className="w-14 h-14 mx-auto rounded-full bg-amber-100 dark:bg-amber-900/30 flex items-center justify-center mb-3">
+              <i className="ri-refresh-line text-2xl text-amber-600 dark:text-amber-400 animate-spin" />
+            </div>
+            <h2 className="text-lg font-bold text-gray-800 dark:text-slate-100">
+              Actualizando a la versión nueva…
+            </h2>
+            <p className="text-sm text-gray-600 dark:text-slate-400 mt-1 mb-4">
+              Hay una versión nueva de Quickly. Limpiando la caché y recargando en un momento.
+            </p>
+            <button
+              onClick={async () => {
+                try {
+                  if ('serviceWorker' in navigator) {
+                    const regs = await navigator.serviceWorker.getRegistrations();
+                    await Promise.all(regs.map(r => r.unregister()));
+                  }
+                  if ('caches' in window) {
+                    const keys = await caches.keys();
+                    await Promise.all(keys.map(k => caches.delete(k)));
+                  }
+                } catch { /* ignore */ }
+                window.location.reload();
+              }}
+              className="px-4 py-2 bg-amber-500 hover:bg-amber-600 text-white rounded-lg text-sm font-semibold"
+            >
+              <i className="ri-refresh-line mr-1" /> Limpiar y recargar ahora
+            </button>
+          </div>
+        </div>
+      );
+    }
 
     return (
       <div className="max-w-3xl mx-auto p-6">
