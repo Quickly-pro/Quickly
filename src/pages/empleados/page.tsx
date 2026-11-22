@@ -524,13 +524,15 @@ export default function Empleados() {
                   <i className="ri-video-line text-xs" /> Video
                 </button>
                 <a
-                  href={emp.phone ? `https://wa.me/${(emp.phone || '').replace(/[^\d]/g, '')}` : '#'}
+                  href={emp.phone ? `https://wa.me/${(emp.phone || '').replace(/[^\d+]/g, '')}` : '#'}
                   target="_blank"
                   rel="noopener noreferrer"
-                  onClick={(e) => { e.stopPropagation(); if (!emp.phone) e.preventDefault(); }}
-                  className={`flex-1 py-1.5 text-white rounded-lg text-xs font-medium flex items-center justify-center gap-1.5 ${emp.phone ? 'bg-green-500 hover:bg-green-600' : 'bg-gray-300 pointer-events-none'}`}
+                  onClick={(e) => { e.stopPropagation(); if (!emp.phone) { e.preventDefault(); alert('Este empleado no tiene teléfono guardado.'); } }}
+                  style={{ color: '#fff' }}
+                  className={`flex-1 py-1.5 rounded-lg text-xs font-semibold flex items-center justify-center gap-1.5 !text-white ${emp.phone ? 'bg-green-500 hover:bg-green-600' : 'bg-gray-400 hover:bg-gray-500 cursor-not-allowed'}`}
                 >
-                  <i className="ri-whatsapp-line text-xs" /> WhatsApp
+                  <i className="ri-whatsapp-line text-sm text-white" />
+                  <span className="text-white">WhatsApp</span>
                 </a>
                 {confirmDeleteEmpId === emp.id ? (
                   <div className="flex items-center gap-1 bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800/40 rounded-lg px-2">

@@ -213,8 +213,8 @@ export default function Empresa() {
           )}
         </div>
         <div className="px-6 pb-6">
-          <div className="flex items-end -mt-12 mb-4">
-            <div className="w-24 h-24 rounded-2xl border-4 border-white dark:border-slate-900 bg-white dark:bg-slate-800 shadow-sm overflow-hidden">
+          <div className="flex items-end -mt-12 mb-4 relative z-10">
+            <div className="w-24 h-24 rounded-2xl border-4 border-white dark:border-slate-900 bg-white dark:bg-slate-800 shadow-lg overflow-hidden relative z-20">
               <ImageWithFallback src={company.logo} alt={company.name} className="w-full h-full object-contain" fallbackClassName="w-full h-full" />
             </div>
           </div>

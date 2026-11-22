@@ -510,12 +510,16 @@ export default function HojaPedidos() {
         </>
       )}
 
-      {/* Nuevo pedido */}
+      {/* Nuevo pedido — centrado en viewport + click fuera cierra */}
       {showNewOrder && (
-        <>
-          <div className="fixed inset-0 bg-black/40 z-40" onClick={() => setShowNewOrder(false)} />
-          <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
-            <div className="bg-white dark:bg-slate-900 rounded-2xl border border-gray-100 dark:border-slate-700 shadow-2xl w-full max-w-lg max-h-[90vh] overflow-y-auto">
+        <div
+          className="fixed inset-0 z-[90] flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm overflow-y-auto"
+          onClick={() => setShowNewOrder(false)}
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="bg-white dark:bg-slate-900 rounded-2xl border border-gray-100 dark:border-slate-700 shadow-2xl w-full max-w-lg max-h-[90vh] overflow-y-auto my-auto"
+          >
               <div className="px-5 py-4 border-b border-gray-100 dark:border-slate-700 flex items-center justify-between">
                 <p className="font-semibold text-gray-800 dark:text-slate-100">Nuevo pedido</p>
                 <button onClick={() => setShowNewOrder(false)} className="w-7 h-7 flex items-center justify-center rounded-md text-gray-400 hover:bg-gray-100 dark:hover:bg-slate-800"><i className="ri-close-line" /></button>
@@ -587,7 +591,6 @@ export default function HojaPedidos() {
               </div>
             </div>
           </div>
-        </>
       )}
     </div>
   );

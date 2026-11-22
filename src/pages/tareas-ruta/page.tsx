@@ -44,7 +44,7 @@ export default function TareasRuta() {
   const [error, setError] = useState('');
 
   const [tab, setTab] = useState<'pendiente' | 'hecha'>('pendiente');
-  const [personFilter, setPersonFilter] = useState('');
+  const [personFilter, setPersonFilter] = useState('none'); // "Sin asignar" por defecto
 
   const [modalOpen, setModalOpen] = useState(false);
   const [form, setForm] = useState(EMPTY_FORM);

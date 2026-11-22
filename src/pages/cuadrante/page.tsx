@@ -123,6 +123,7 @@ export default function Cuadrante() {
   const [showAddEmployee, setShowAddEmployee] = useState(false);
   const [newEmployeeName, setNewEmployeeName] = useState('');
   const [newEmployeeRole, setNewEmployeeRole] = useState('');
+  const [newEmployeeJornada, setNewEmployeeJornada] = useState<'completa' | 'media'>('completa');
   const [loading, setLoading] = useState(true);
   const [sendOk, setSendOk] = useState(false);
 
@@ -387,13 +388,18 @@ export default function Cuadrante() {
   const addEmployee = async () => {
     if (!newEmployeeName.trim()) return;
     try {
+      // Añadimos marca de jornada al rol: "Repartidor · media jornada"
+      const roleWithJornada = newEmployeeJornada === 'media'
+        ? `${newEmployeeRole || 'Empleado'} · media jornada`
+        : (newEmployeeRole || 'Empleado');
       const { error } = await supabase.from('employees').insert({
         name: newEmployeeName,
-        role: newEmployeeRole || 'Empleado',
+        role: roleWithJornada,
       });
       if (error) console.error('Error al añadir el empleado', error);
       setNewEmployeeName('');
       setNewEmployeeRole('');
+      setNewEmployeeJornada('completa');
       setShowAddEmployee(false);
       loadData();
     } catch (err) {
@@ -665,13 +671,50 @@ export default function Cuadrante() {
               onChange={(e) => setNewEmployeeName(e.target.value)}
               className="px-3 py-2 bg-gray-50 dark:bg-slate-800 border border-gray-200 dark:border-slate-600 rounded-lg text-sm text-gray-800 dark:text-slate-100 outline-none"
             />
-            <input
-              type="text"
-              placeholder="Puesto (ej: Conductor)"
-              value={newEmployeeRole}
-              onChange={(e) => setNewEmployeeRole(e.target.value)}
-              className="px-3 py-2 bg-gray-50 dark:bg-slate-800 border border-gray-200 dark:border-slate-600 rounded-lg text-sm text-gray-800 dark:text-slate-100 outline-none"
-            />
+            <div>
+              <input
+                type="text"
+                list="position-suggestions"
+                placeholder="Puesto"
+                value={newEmployeeRole}
+                onChange={(e) => setNewEmployeeRole(e.target.value)}
+                className="w-full px-3 py-2 bg-gray-50 dark:bg-slate-800 border border-gray-200 dark:border-slate-600 rounded-lg text-sm text-gray-800 dark:text-slate-100 outline-none"
+              />
+              <datalist id="position-suggestions">
+                <option value="Repartidor" />
+                <option value="Conductor" />
+                <option value="Comercial" />
+                <option value="Almacén" />
+                <option value="Administración" />
+                <option value="Panadero" />
+                <option value="Dependiente" />
+                <option value="Operario" />
+                <option value="Técnico" />
+                <option value="Camarero" />
+                <option value="Cocinero" />
+                <option value="Repartidor moto" />
+                <option value="Buzonero" />
+                <option value="Limpieza" />
+                <option value="Mantenimiento" />
+              </datalist>
+            </div>
+          </div>
+
+          {/* Jornada */}
+          <div className="flex gap-2 items-center">
+            <span className="text-xs text-gray-500 dark:text-slate-400">Jornada:</span>
+            <button
+              onClick={() => setNewEmployeeJornada('completa')}
+              className={`px-3 py-1.5 rounded-lg text-xs font-medium ${newEmployeeJornada === 'completa' ? 'bg-blue-500 text-white' : 'bg-gray-100 dark:bg-slate-800 text-gray-600 dark:text-slate-300'}`}
+            >
+              Completa (8h)
+            </button>
+            <button
+              onClick={() => setNewEmployeeJornada('media')}
+              className={`px-3 py-1.5 rounded-lg text-xs font-medium ${newEmployeeJornada === 'media' ? 'bg-purple-500 text-white' : 'bg-gray-100 dark:bg-slate-800 text-gray-600 dark:text-slate-300'}`}
+            >
+              Media (4h)
+            </button>
           </div>
           <div className="flex gap-2">
             <button
