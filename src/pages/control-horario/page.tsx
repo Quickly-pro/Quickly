@@ -38,6 +38,11 @@ export default function ControlHorario() {
 
   const fetchData = async () => {
     setLoading(true);
+    // 1) Archiva fichajes de días pasados en Documentos y los limpia de la tabla.
+    //    Documentos de horario caducan a 30 días y se autoborran.
+    //    Es idempotente: si no hay nada que archivar, no hace nada.
+    try { await supabase.rpc('archive_old_timesheets'); } catch { /* ignore */ }
+
     const [eRes, empRes] = await Promise.all([
       supabase.from('time_tracking').select('*').order('date', { ascending: false }).limit(50),
       supabase.from('employees').select('id, name').order('name'),
@@ -111,7 +116,12 @@ export default function ControlHorario() {
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
           <h1 className="text-xl font-bold text-gray-800 dark:text-slate-100">Control Horario</h1>
-          <p className="text-sm text-gray-500 dark:text-slate-400 mt-0.5">Registro de fichajes de empleados</p>
+          <p className="text-sm text-gray-500 dark:text-slate-400 mt-0.5">
+            Registro de fichajes de hoy.{' '}
+            <a href="/documentos" className="text-orange-600 hover:underline">
+              Ver histórico archivado →
+            </a>
+          </p>
         </div>
         {isEmpresa && (
           <button
