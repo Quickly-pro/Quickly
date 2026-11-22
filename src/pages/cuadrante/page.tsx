@@ -43,26 +43,36 @@ const shiftLabels: Record<string, string> = {
   evening: 'T',
   night: 'N',
   free: 'Día libre',
+  vacation: 'Vacaciones',
+  swap: 'Intercambio',
+  half: 'Media jornada',
   '': '',
 };
 
 const shiftColors: Record<string, string> = {
-  morning: 'bg-amber-100 dark:bg-amber-900/30 text-amber-700 dark:text-amber-400',
-  evening: 'bg-sky-100 dark:bg-sky-900/30 text-sky-700 dark:text-sky-400',
-  night: 'bg-rose-100 dark:bg-rose-900/30 text-rose-700 dark:text-rose-400',
-  free: 'bg-gray-100 dark:bg-slate-700 text-gray-500 dark:text-slate-400',
+  morning:  'bg-amber-100 dark:bg-amber-900/30 text-amber-700 dark:text-amber-400',
+  evening:  'bg-sky-100 dark:bg-sky-900/30 text-sky-700 dark:text-sky-400',
+  night:    'bg-rose-100 dark:bg-rose-900/30 text-rose-700 dark:text-rose-400',
+  free:     'bg-white dark:bg-white/90 text-gray-800 border border-gray-300',
+  vacation: 'bg-blue-500 text-white',
+  swap:     'bg-red-500 text-white',
+  half:     'bg-purple-100 dark:bg-purple-900/30 text-purple-700 dark:text-purple-300',
   '': 'bg-transparent',
 };
 
 const shiftBgHover: Record<string, string> = {
-  morning: 'hover:bg-amber-200 dark:hover:bg-amber-900/50',
-  evening: 'hover:bg-sky-200 dark:hover:bg-sky-900/50',
-  night: 'hover:bg-rose-200 dark:hover:bg-rose-900/50',
-  free: 'hover:bg-gray-200 dark:hover:bg-slate-600',
-  '': 'hover:bg-gray-50 dark:hover:bg-slate-800',
+  morning:  'hover:bg-amber-200 dark:hover:bg-amber-900/50',
+  evening:  'hover:bg-sky-200 dark:hover:bg-sky-900/50',
+  night:    'hover:bg-rose-200 dark:hover:bg-rose-900/50',
+  free:     'hover:bg-gray-100 dark:hover:bg-gray-200',
+  vacation: 'hover:bg-blue-600',
+  swap:     'hover:bg-red-600',
+  half:     'hover:bg-purple-200 dark:hover:bg-purple-900/50',
+  '':       'hover:bg-gray-50 dark:hover:bg-slate-800',
 };
 
-const shiftCycle = ['', 'morning', 'evening', 'night', 'free'];
+// Ciclo: vacío → mañana → tarde → noche → media → libre → vacaciones → intercambio → vacío
+const shiftCycle = ['', 'morning', 'evening', 'night', 'half', 'free', 'vacation', 'swap'];
 
 function getMondayOfWeek(date: Date): Date {
   const d = new Date(date);
@@ -611,8 +621,20 @@ export default function Cuadrante() {
               <span className="text-xs text-gray-600 dark:text-slate-400">Noche (N)</span>
             </div>
             <div className="flex items-center gap-2">
-              <span className="w-4 h-4 rounded bg-gray-100 dark:bg-slate-700" />
+              <span className="w-4 h-4 rounded bg-white border border-gray-300" />
               <span className="text-xs text-gray-600 dark:text-slate-400">Día libre</span>
+            </div>
+            <div className="flex items-center gap-2">
+              <span className="w-4 h-4 rounded bg-blue-500" />
+              <span className="text-xs text-gray-600 dark:text-slate-400">Vacaciones</span>
+            </div>
+            <div className="flex items-center gap-2">
+              <span className="w-4 h-4 rounded bg-red-500" />
+              <span className="text-xs text-gray-600 dark:text-slate-400">Intercambio</span>
+            </div>
+            <div className="flex items-center gap-2">
+              <span className="w-4 h-4 rounded bg-purple-100 dark:bg-purple-900/30" />
+              <span className="text-xs text-gray-600 dark:text-slate-400">Media jornada</span>
             </div>
           </div>
         </div>

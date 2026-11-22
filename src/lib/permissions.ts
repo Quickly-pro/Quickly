@@ -36,6 +36,7 @@ export const ROUTE_PERMISSIONS: Record<UserRole, string[]> = {
     '/empresa',
     '/empleados',
     '/combustible',
+    '/gasolineras',
     '/comunicacion',
     '/email',
     '/notificaciones',
@@ -74,6 +75,7 @@ export const ROUTE_PERMISSIONS: Record<UserRole, string[]> = {
     '/pedidos',               // crear nuevos pedidos y ver los suyos
     '/facturacion',           // sus facturas
     '/mapa-reparto',          // dónde viene su pedido + ETA
+    '/mi-disponibilidad',     // avisar ausencia / baja / dónde dejar
     '/incidencias',           // reportar producto defectuoso
     '/comunicacion',          // WhatsApp a la empresa
     '/notificaciones',
@@ -131,6 +133,7 @@ export const SIDEBAR_ITEMS: SidebarItem[] = [
   { path: '/empresa',        label: 'Perfil Empresa',      icon: 'ri-building-2-line',        section: 'EMPRESA',             roles: ['empresa'] },
   { path: '/empleados',      label: 'Empleados',           icon: 'ri-user-settings-line',     section: 'EMPRESA',             roles: ['empresa'] },
   { path: '/combustible',    label: 'Combustible',         icon: 'ri-gas-station-line',       section: 'EMPRESA',             roles: ['empresa'], premium: true, feature: 'combustible' },
+  { path: '/gasolineras',    label: 'Gasolineras',         icon: 'ri-map-pin-fill',           section: 'EMPRESA',             roles: ['empresa'] },
   { path: '/estadisticas',   label: 'Estadísticas',        icon: 'ri-bar-chart-box-line',     section: 'EMPRESA',             roles: ['empresa'], premium: true },
   { path: '/calendario',     label: 'Calendario',          icon: 'ri-calendar-line',          section: 'EMPRESA',             roles: ['empresa'], feature: 'calendario' },
   { path: '/control-horario', label: 'Control Horario',    icon: 'ri-time-line',              section: 'EMPRESA',             roles: ['empresa'], feature: 'control_horario' },
@@ -173,6 +176,7 @@ export const SIDEBAR_ITEMS: SidebarItem[] = [
   { path: '/documentos',      label: 'Documentos',          icon: 'ri-folder-3-line',       section: 'MIS PEDIDOS',    roles: ['cliente'] },
 
   { path: '/mapa-reparto',    label: 'Mi Entrega',          icon: 'ri-route-line',          section: 'EMPRESA',         roles: ['cliente'] },
+  { path: '/mi-disponibilidad', label: 'Avisar ausencia',   icon: 'ri-calendar-event-line', section: 'EMPRESA',         roles: ['cliente'] },
   { path: '/incidencias',     label: 'Reportar incidencia', icon: 'ri-error-warning-line',  section: 'SOPORTE',         roles: ['cliente'] },
 
   { path: '/comunicacion',    label: 'Contactar',           icon: 'ri-whatsapp-line',       section: 'COMUNICACIÓN',   roles: ['cliente'] },

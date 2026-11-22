@@ -69,7 +69,7 @@ export default function Pedidos() {
 
   // New order form
   const [newFactoryOrder, setNewFactoryOrder] = useState({ factory: '', product: '', qty: '', unitPrice: '', expectedDelivery: '' });
-  const [newOrderForm, setNewOrderForm] = useState({ clientId: '', currency: 'EUR', payment: 'manual', notes: '' });
+  const [newOrderForm, setNewOrderForm] = useState({ clientId: '', currency: 'EUR', payment: 'manual', notes: '', send_to_sheet: false });
   const [createOrderError, setCreateOrderError] = useState('');
   const [creatingOrder, setCreatingOrder] = useState(false);
 
@@ -229,6 +229,8 @@ export default function Pedidos() {
     const { error } = await supabase.from('order_headers').insert({
       client_id: newOrderForm.clientId,
       payment_provider: newOrderForm.payment,
+      payment_method: newOrderForm.payment,
+      sent_to_sheet: newOrderForm.send_to_sheet,
       notes: newOrderForm.notes || null,
       status: 'pending_payment',
     });
@@ -753,8 +755,10 @@ export default function Pedidos() {
                 className="w-full px-3 py-2 border border-gray-200 dark:border-slate-700 dark:bg-slate-800 rounded-lg text-sm text-gray-700 dark:text-slate-200 outline-none focus:border-orange-300"
               >
                 <option value="manual">Manual</option>
-                <option value="stripe">Stripe</option>
+                <option value="stripe">Stripe (tarjeta)</option>
                 <option value="transfer">Transferencia</option>
+                <option value="bizum">Bizum</option>
+                <option value="paypal">PayPal</option>
               </select>
             </div>
           </div>
@@ -769,6 +773,25 @@ export default function Pedidos() {
               placeholder="Instrucciones especiales..."
             />
           </div>
+
+          {/* Enviar automáticamente a Hoja de Pedidos (opcional) */}
+          <label className="flex items-start gap-2 p-3 bg-blue-50 dark:bg-blue-900/20 border border-blue-200 dark:border-blue-800/40 rounded-lg cursor-pointer">
+            <input
+              type="checkbox"
+              checked={newOrderForm.send_to_sheet}
+              onChange={e => setNewOrderForm(prev => ({ ...prev, send_to_sheet: e.target.checked }))}
+              className="mt-0.5"
+            />
+            <div className="flex-1">
+              <p className="text-sm font-semibold text-blue-800 dark:text-blue-300">
+                <i className="ri-file-list-3-line mr-1" />
+                Enviar también a Hoja de Pedidos
+              </p>
+              <p className="text-[11px] text-blue-700 dark:text-blue-400/80 mt-0.5">
+                Marca si quieres que este pedido aparezca directamente en la Hoja de Pedidos del comercial sin tener que escribirlo otra vez.
+              </p>
+            </div>
+          </label>
           {createOrderError && (
             <div className="flex items-center gap-2 p-3 bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800/40 rounded-lg">
               <i className="ri-error-warning-line text-red-500 text-sm flex-shrink-0" />

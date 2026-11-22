@@ -940,7 +940,7 @@ export default function Facturacion() {
               <div>
                 <label className="text-xs text-slate-400 block mb-1.5">Metodo de pago</label>
                 <select value={invoicePaymentMethod} onChange={(e) => setInvoicePaymentMethod(e.target.value)} className="w-full px-3 py-2.5 bg-slate-800 border border-slate-600 rounded-lg text-sm text-slate-200 outline-none appearance-none">
-                  <option>Transferencia</option><option>Efectivo</option><option>Tarjeta</option><option>Domiciliado</option>
+                  <option>Transferencia</option><option>Efectivo</option><option>Tarjeta</option><option>Domiciliado</option><option>Bizum</option><option>PayPal</option><option>Stripe</option>
                 </select>
               </div>
               <div>
@@ -1066,7 +1066,7 @@ export default function Facturacion() {
             <div>
               <label className="text-sm text-gray-600 dark:text-slate-300 block mb-1">Metodo de pago</label>
               <select value={cobroMethod} onChange={(e) => setCobroMethod(e.target.value)} className="w-full px-3 py-2 bg-gray-50 dark:bg-slate-800 border border-gray-200 dark:border-slate-600 rounded-lg text-sm text-gray-800 dark:text-slate-100 outline-none">
-                <option>Efectivo</option><option>Transferencia</option><option>Tarjeta</option><option>Domiciliado</option>
+                <option>Efectivo</option><option>Transferencia</option><option>Tarjeta</option><option>Domiciliado</option><option>Bizum</option><option>PayPal</option><option>Stripe</option>
               </select>
             </div>
             <div className="flex justify-end gap-3 pt-4 border-t border-gray-100 dark:border-slate-700">

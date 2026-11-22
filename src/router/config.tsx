@@ -37,6 +37,8 @@ const Legales        = lazy(() => import("../pages/legales/page"));
 const Notificaciones = lazy(() => import("../pages/notificaciones/page"));
 const Sugerencias    = lazy(() => import("../pages/sugerencias/page"));
 const Combustible    = lazy(() => import("../pages/combustible/page"));
+const Gasolineras    = lazy(() => import("../pages/gasolineras/page"));
+const MiDisponibilidad = lazy(() => import("../pages/mi-disponibilidad/page"));
 const Perfil         = lazy(() => import("../pages/perfil/page"));
 const Configuracion  = lazy(() => import("../pages/configuracion/page"));
 const Asistente      = lazy(() => import("../pages/asistente/page"));
@@ -87,6 +89,8 @@ const routes: RouteObject[] = [
       { path: "/notificaciones",  element: <Notificaciones /> },
       { path: "/sugerencias",     element: <Sugerencias /> },
       { path: "/combustible",     element: <Combustible /> },
+      { path: "/gasolineras",     element: <Gasolineras /> },
+      { path: "/mi-disponibilidad", element: <MiDisponibilidad /> },
       { path: "/perfil",          element: <Perfil /> },
       { path: "/configuracion",   element: <Configuracion /> },
       { path: "/asistente",       element: <Asistente /> },
