@@ -4,6 +4,8 @@ import ChatModal from './components/ChatModal';
 import VideoCallModal from './components/VideoCallModal';
 import Modal from '@/components/base/Modal';
 import ImageWithFallback from '@/components/base/ImageWithFallback';
+import InviteModal from '@/components/feature/InviteModal';
+import { useCompany } from '@/hooks/useCompany';
 
 interface TimeEntry {
   id: number;
@@ -34,6 +36,8 @@ export default function Empleados() {
   const [selectedEmployee, setSelectedEmployee] = useState<Employee | null>(null);
   const [showEmployeeDetail, setShowEmployeeDetail] = useState(false);
   const [showNewEmployee, setShowNewEmployee] = useState(false);
+  const [showInvite, setShowInvite] = useState(false);
+  const { data: company } = useCompany();
   const [showNewCheckIn, setShowNewCheckIn] = useState(false);
   const [showPdfPreview, setShowPdfPreview] = useState(false);
   const [showChatFor, setShowChatFor] = useState<string | null>(null);
@@ -44,7 +48,7 @@ export default function Empleados() {
   const [loading, setLoading] = useState(true);
   const [submitting, setSubmitting] = useState(false);
   const [newEmployee, setNewEmployee] = useState({
-    name: '', role: 'Repartidor', phone: '', email: '', supervisor_id: null as number | null
+    name: '', role: 'Repartidor', phone: '', email: '', whatsapp_phone: '', telegram_user: '', supervisor_id: null as number | null
   });
   const [editPhotoFor, setEditPhotoFor] = useState<Employee | null>(null);
   const [photoPreview, setPhotoPreview] = useState('');
@@ -93,14 +97,55 @@ export default function Empleados() {
 
   const fetchData = useCallback(async () => {
     setLoading(true);
-    const [{ data: empData, error: empError }, { data: timeData, error: timeError }] = await Promise.all([
+    const [empRes, membersRes, timeRes] = await Promise.all([
       supabase.from('employees').select('*').order('name'),
+      supabase.rpc('list_company_members'),
       supabase.from('time_tracking').select('*').order('date', { ascending: false }),
     ]);
-    if (empError) console.error('Error al cargar los empleados', empError);
-    if (timeError) console.error('Error al cargar los fichajes', timeError);
-    if (empData) setEmployees(empData as Employee[]);
-    if (timeData) setTimeRecords(timeData as TimeEntry[]);
+    if (empRes.error)     console.error('Error al cargar los empleados', empRes.error);
+    if (membersRes.error) console.error('Error al cargar miembros', membersRes.error);
+    if (timeRes.error)    console.error('Error al cargar los fichajes', timeRes.error);
+
+    // Base: fichas manuales desde `employees`
+    const baseEmp: Employee[] = (empRes.data || []) as Employee[];
+    const byEmail = new Map<string, Employee>();
+    const byName  = new Map<string, Employee>();
+    baseEmp.forEach(e => {
+      if (e.email) byEmail.set(e.email.toLowerCase(), e);
+      if (e.name)  byName.set(e.name.toLowerCase(),  e);
+    });
+
+    // Fusionar con miembros reales (perfiles vinculados por código)
+    // Esto garantiza que un empleado que se unió con código aparezca aunque
+    // no haya aún una fila en `employees`.
+    (membersRes.data || []).forEach((m: any) => {
+      if (!m?.id || m.role !== 'empleado') return;
+      // Si ya tenemos la ficha por nombre o por email, enriquecemos con el user_id
+      const nameKey = (m.full_name || '').toLowerCase();
+      const existing = byName.get(nameKey);
+      if (existing) {
+        (existing as any).user_id = m.id;
+        return;
+      }
+      // Si no existe, creamos una fila virtual para la UI
+      baseEmp.push({
+        id: -Math.abs(Number(`0x${(m.id || '').slice(0,6)}`) || Date.now()) as any,
+        name: m.full_name || 'Sin nombre',
+        role: 'Repartidor',
+        department: 'Operaciones',
+        phone: '',
+        email: '',
+        avatar_url: '',
+        hours_this_month: 0,
+        routes_completed: 0,
+        supervisor_id: null,
+        // @ts-ignore — campo extra útil para el chat
+        user_id: m.id,
+      } as Employee);
+    });
+
+    setEmployees(baseEmp);
+    if (timeRes.data) setTimeRecords(timeRes.data as TimeEntry[]);
     setLoading(false);
   }, []);
 
@@ -117,19 +162,55 @@ export default function Empleados() {
     fetchData();
   };
 
+  const [inviteFeedback, setInviteFeedback] = useState<{ ok: boolean; msg: string } | null>(null);
+
   const addEmployee = async () => {
     if (!newEmployee.name) return;
+    setSubmitting(true);
+    setInviteFeedback(null);
+
+    // 1) Inserta la ficha visible en la tabla employees (para los listados)
     const { error } = await supabase.from('employees').insert([{
       name: newEmployee.name,
       role: newEmployee.role,
       phone: newEmployee.phone,
       email: newEmployee.email,
+      whatsapp_phone: newEmployee.whatsapp_phone || null,
+      telegram_user: newEmployee.telegram_user || null,
       supervisor_id: newEmployee.supervisor_id,
       avatar_url: null,
     }]);
+
+    // 2) Si incluyó email, lanza la invitación → notificación o pending
+    if (!error && newEmployee.email) {
+      const { data: inv, error: invErr } = await supabase.rpc('invite_employee', {
+        p_email: newEmployee.email,
+        p_full_name: newEmployee.name,
+        p_role: newEmployee.role,
+        p_phone: newEmployee.phone,
+        p_supervisor: newEmployee.supervisor_id,
+      });
+      if (invErr) console.error('invite_employee:', invErr);
+      const existed = !!(inv as any)?.account_exists;
+      setInviteFeedback({
+        ok: true,
+        msg: existed
+          ? `Le ha llegado una notificación a ${newEmployee.email}. Cuando acepte, podréis chatear y compartir documentos.`
+          : `Guardamos la invitación. Cuando ${newEmployee.email} se registre con ese correo, quedará vinculado automáticamente.`,
+      });
+    } else if (!error) {
+      setInviteFeedback({
+        ok: true,
+        msg: 'Empleado añadido como ficha. Para que acceda a la app con cuenta, añade un email o usa el botón "Invitar por WhatsApp".',
+      });
+    } else {
+      setInviteFeedback({ ok: false, msg: error.message });
+    }
+
+    setSubmitting(false);
     if (!error) {
       setShowNewEmployee(false);
-      setNewEmployee({ name: '', role: 'Repartidor', phone: '', email: '', supervisor_id: null });
+      setNewEmployee({ name: '', role: 'Repartidor', phone: '', email: '', whatsapp_phone: '', telegram_user: '', supervisor_id: null });
       fetchData();
     }
   };
@@ -310,15 +391,35 @@ export default function Empleados() {
           <TabBar />
         </div>
 
-        <div className="flex items-center justify-between">
+        {/* Banner explicativo */}
+        <div className="rounded-xl p-4 border border-orange-200 dark:border-orange-800/40 bg-orange-50 dark:bg-orange-900/10 flex items-start gap-3">
+          <div className="w-9 h-9 rounded-lg bg-orange-500 text-white flex items-center justify-center flex-shrink-0">
+            <i className="ri-user-settings-line" />
+          </div>
+          <div className="flex-1 text-sm text-gray-700 dark:text-slate-300">
+            <p className="font-semibold text-gray-800 dark:text-slate-100 mb-0.5">Los empleados son tu equipo. Necesitan cuenta propia.</p>
+            <p className="text-xs text-gray-600 dark:text-slate-400">
+              Invítalos con tu código. Al registrarse heredan tu plan Premium, ven las rutas asignadas, su cuadrante y sus nóminas.
+              Para añadir una tienda cliente usa la sección <strong>Clientes</strong>.
+            </p>
+          </div>
+        </div>
+
+        <div className="flex items-center justify-between flex-wrap gap-3">
           <div className="bg-white dark:bg-slate-900 rounded-xl p-4 border border-gray-100 dark:border-slate-700">
             <p className="text-xs text-gray-500 dark:text-slate-400">Total Empleados</p>
             <p className="text-2xl font-bold text-gray-800 dark:text-slate-100">{employees.length}{loading && '...'}</p>
           </div>
-          <button onClick={() => setShowNewEmployee(true)} className="px-4 py-2 bg-orange-500 text-white rounded-lg text-sm font-medium hover:bg-orange-600 transition-all flex items-center gap-2 whitespace-nowrap">
-            <div className="w-4 h-4 flex items-center justify-center"><i className="ri-add-line" /></div>
-            Anadir Empleado
-          </button>
+          <div className="flex gap-2 flex-wrap">
+            <button onClick={() => setShowInvite(true)} className="px-4 py-2 bg-green-500 text-white rounded-lg text-sm font-medium hover:bg-green-600 transition-all flex items-center gap-2 whitespace-nowrap">
+              <i className="ri-whatsapp-line" />
+              Invitar por WhatsApp
+            </button>
+            <button onClick={() => setShowNewEmployee(true)} className="px-4 py-2 bg-orange-500 text-white rounded-lg text-sm font-medium hover:bg-orange-600 transition-all flex items-center gap-2 whitespace-nowrap">
+              <i className="ri-add-line" />
+              Añadir manualmente
+            </button>
+          </div>
         </div>
 
         {/* Filters bar */}
@@ -450,8 +551,132 @@ export default function Empleados() {
         </div>
 
         <EmployeeDetailModal />
-        <NewEmployeeModal />
+
+        {/* Feedback tras invitar */}
+        {inviteFeedback && (
+          <div className={`fixed bottom-4 right-4 z-[90] max-w-sm rounded-xl border shadow-xl p-4 flex items-start gap-3
+            ${inviteFeedback.ok
+              ? 'bg-emerald-50 dark:bg-emerald-900/30 border-emerald-200 dark:border-emerald-800/40 text-emerald-800 dark:text-emerald-200'
+              : 'bg-red-50 dark:bg-red-900/30 border-red-200 dark:border-red-800/40 text-red-800 dark:text-red-200'}`}>
+            <div className={`w-8 h-8 rounded-lg flex items-center justify-center flex-shrink-0 ${inviteFeedback.ok ? 'bg-emerald-500' : 'bg-red-500'} text-white`}>
+              <i className={inviteFeedback.ok ? 'ri-mail-send-line' : 'ri-error-warning-line'} />
+            </div>
+            <div className="flex-1 min-w-0 text-sm">{inviteFeedback.msg}</div>
+            <button onClick={() => setInviteFeedback(null)} className="w-6 h-6 flex items-center justify-center text-current/60 hover:text-current">
+              <i className="ri-close-line" />
+            </button>
+          </div>
+        )}
+
+        {/* Añadir empleado manualmente — inline para que el input no pierda foco en cada tecla */}
+        <Modal
+          isOpen={showNewEmployee}
+          onClose={() => setShowNewEmployee(false)}
+          title="Añadir empleado"
+          size="lg"
+        >
+          <div className="space-y-4">
+            <div>
+              <label className="text-sm text-gray-600 dark:text-slate-300 block mb-1">Nombre completo</label>
+              <input
+                type="text"
+                placeholder="Nombre y apellidos..."
+                value={newEmployee.name}
+                onChange={e => setNewEmployee({ ...newEmployee, name: e.target.value })}
+                className="w-full px-3 py-2 border border-gray-200 dark:border-slate-600 rounded-lg text-sm outline-none focus:border-orange-300 dark:bg-slate-800 dark:text-slate-100"
+              />
+            </div>
+            <div className="grid grid-cols-2 gap-3">
+              <div>
+                <label className="text-sm text-gray-600 dark:text-slate-300 block mb-1">Rol</label>
+                <select
+                  value={newEmployee.role}
+                  onChange={e => setNewEmployee({ ...newEmployee, role: e.target.value })}
+                  className="w-full px-3 py-2 border border-gray-200 dark:border-slate-600 rounded-lg text-sm outline-none focus:border-orange-300 dark:bg-slate-800 dark:text-slate-100"
+                >
+                  <option>Repartidor</option>
+                  <option>Comercial</option>
+                  <option>Almacén</option>
+                  <option>Administración</option>
+                </select>
+              </div>
+              <div>
+                <label className="text-sm text-gray-600 dark:text-slate-300 block mb-1">Teléfono</label>
+                <input
+                  type="tel"
+                  placeholder="+34..."
+                  value={newEmployee.phone}
+                  onChange={e => setNewEmployee({ ...newEmployee, phone: e.target.value })}
+                  className="w-full px-3 py-2 border border-gray-200 dark:border-slate-600 rounded-lg text-sm outline-none focus:border-orange-300 dark:bg-slate-800 dark:text-slate-100"
+                />
+              </div>
+            </div>
+            <div>
+              <label className="text-sm text-gray-600 dark:text-slate-300 block mb-1">Email</label>
+              <input
+                type="email"
+                placeholder="email@quickly.es"
+                value={newEmployee.email}
+                onChange={e => setNewEmployee({ ...newEmployee, email: e.target.value })}
+                className="w-full px-3 py-2 border border-gray-200 dark:border-slate-600 rounded-lg text-sm outline-none focus:border-orange-300 dark:bg-slate-800 dark:text-slate-100"
+              />
+            </div>
+            <div className="grid grid-cols-2 gap-3">
+              <div>
+                <label className="text-sm text-gray-600 dark:text-slate-300 block mb-1 flex items-center gap-1">
+                  <i className="ri-whatsapp-line text-green-500" /> WhatsApp
+                </label>
+                <input
+                  type="tel"
+                  placeholder="+34612345678 (opcional)"
+                  value={newEmployee.whatsapp_phone}
+                  onChange={e => setNewEmployee({ ...newEmployee, whatsapp_phone: e.target.value })}
+                  className="w-full px-3 py-2 border border-gray-200 dark:border-slate-600 rounded-lg text-sm outline-none focus:border-orange-300 dark:bg-slate-800 dark:text-slate-100"
+                />
+                <p className="text-[10px] text-gray-400 mt-0.5">Si no lo pones, se usará el teléfono.</p>
+              </div>
+              <div>
+                <label className="text-sm text-gray-600 dark:text-slate-300 block mb-1 flex items-center gap-1">
+                  <i className="ri-telegram-line text-sky-500" /> Telegram
+                </label>
+                <input
+                  type="text"
+                  placeholder="@usuario (opcional)"
+                  value={newEmployee.telegram_user}
+                  onChange={e => setNewEmployee({ ...newEmployee, telegram_user: e.target.value })}
+                  className="w-full px-3 py-2 border border-gray-200 dark:border-slate-600 rounded-lg text-sm outline-none focus:border-orange-300 dark:bg-slate-800 dark:text-slate-100"
+                />
+                <p className="text-[10px] text-gray-400 mt-0.5">Sin @ también vale.</p>
+              </div>
+            </div>
+            <div>
+              <label className="text-sm text-gray-600 dark:text-slate-300 block mb-1">Supervisor (opcional)</label>
+              <select
+                value={newEmployee.supervisor_id ?? ''}
+                onChange={e => setNewEmployee({ ...newEmployee, supervisor_id: e.target.value ? Number(e.target.value) : null })}
+                className="w-full px-3 py-2 border border-gray-200 dark:border-slate-600 rounded-lg text-sm outline-none focus:border-orange-300 dark:bg-slate-800 dark:text-slate-100"
+              >
+                <option value="">Sin supervisor</option>
+                {employees.map(emp => (<option key={emp.id} value={emp.id}>{emp.name} ({emp.role})</option>))}
+              </select>
+            </div>
+            <div className="flex justify-end gap-3 pt-4 border-t border-gray-100 dark:border-slate-700">
+              <button onClick={() => setShowNewEmployee(false)} className="px-4 py-2 border border-gray-200 dark:border-slate-600 rounded-lg text-sm text-gray-600 dark:text-slate-300 hover:bg-gray-50 dark:hover:bg-slate-800">Cancelar</button>
+              <button onClick={addEmployee} disabled={submitting} className="px-4 py-2 bg-orange-500 text-white rounded-lg text-sm font-medium hover:bg-orange-600 disabled:opacity-50">
+                {submitting ? 'Guardando…' : 'Guardar empleado'}
+              </button>
+            </div>
+          </div>
+        </Modal>
+
         <EditPhotoModal />
+        <InviteModal
+          isOpen={showInvite}
+          onClose={() => setShowInvite(false)}
+          mode="empleado"
+          code={company.inviteCode || ''}
+          companyName={company.name}
+        />
         {showChatFor && <ChatModal employeeName={showChatFor} onClose={() => setShowChatFor(null)} />}
         {showVideoFor && <VideoCallModal employeeName={showVideoFor} onClose={() => setShowVideoFor(null)} />}
       </div>
@@ -801,36 +1026,7 @@ export default function Empleados() {
     );
   }
 
-  function NewEmployeeModal() {
-    return (
-      <Modal
-        isOpen={showNewEmployee}
-        onClose={() => setShowNewEmployee(false)}
-        title="Anadir Empleado"
-        size="lg"
-      >
-        <div className="space-y-4">
-          <div><label className="text-sm text-gray-600 dark:text-slate-300 block mb-1">Nombre completo</label><input type="text" placeholder="Nombre y apellidos..." value={newEmployee.name} onChange={e => setNewEmployee({...newEmployee, name: e.target.value})} className="w-full px-3 py-2 border border-gray-200 dark:border-slate-600 rounded-lg text-sm outline-none focus:border-orange-300 dark:bg-slate-800 dark:text-slate-100" /></div>
-          <div className="grid grid-cols-2 gap-3">
-            <div><label className="text-sm text-gray-600 dark:text-slate-300 block mb-1">Rol</label><select value={newEmployee.role} onChange={e => setNewEmployee({...newEmployee, role: e.target.value})} className="w-full px-3 py-2 border border-gray-200 dark:border-slate-600 rounded-lg text-sm outline-none focus:border-orange-300 dark:bg-slate-800 dark:text-slate-100"><option>Repartidor</option><option>Comercial</option><option>Almacen</option><option>Administracion</option></select></div>
-            <div><label className="text-sm text-gray-600 dark:text-slate-300 block mb-1">Telefono</label><input type="tel" placeholder="+34..." value={newEmployee.phone} onChange={e => setNewEmployee({...newEmployee, phone: e.target.value})} className="w-full px-3 py-2 border border-gray-200 dark:border-slate-600 rounded-lg text-sm outline-none focus:border-orange-300 dark:bg-slate-800 dark:text-slate-100" /></div>
-          </div>
-          <div><label className="text-sm text-gray-600 dark:text-slate-300 block mb-1">Email</label><input type="email" placeholder="email@quickly.es" value={newEmployee.email} onChange={e => setNewEmployee({...newEmployee, email: e.target.value})} className="w-full px-3 py-2 border border-gray-200 dark:border-slate-600 rounded-lg text-sm outline-none focus:border-orange-300 dark:bg-slate-800 dark:text-slate-100" /></div>
-          <div>
-            <label className="text-sm text-gray-600 dark:text-slate-300 block mb-1">Supervisor (opcional)</label>
-            <select value={newEmployee.supervisor_id ?? ''} onChange={e => setNewEmployee({...newEmployee, supervisor_id: e.target.value ? Number(e.target.value) : null})} className="w-full px-3 py-2 border border-gray-200 dark:border-slate-600 rounded-lg text-sm outline-none focus:border-orange-300 dark:bg-slate-800 dark:text-slate-100">
-              <option value="">Sin supervisor</option>
-              {employees.map(emp => (<option key={emp.id} value={emp.id}>{emp.name} ({emp.role})</option>))}
-            </select>
-          </div>
-          <div className="flex justify-end gap-3 pt-4 border-t border-gray-100 dark:border-slate-700">
-            <button onClick={() => setShowNewEmployee(false)} className="px-4 py-2 border border-gray-200 dark:border-slate-600 rounded-lg text-sm text-gray-600 dark:text-slate-300 hover:bg-gray-50 dark:hover:bg-slate-800">Cancelar</button>
-            <button onClick={addEmployee} className="px-4 py-2 bg-orange-500 text-white rounded-lg text-sm font-medium hover:bg-orange-600">Guardar Empleado</button>
-          </div>
-        </div>
-      </Modal>
-    );
-  }
+  // NewEmployeeModal → ahora va inline arriba para que el input no pierda el foco.
 
   function EditPhotoModal() {
     return (

@@ -1,6 +1,6 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { supabase } from '@/lib/supabase';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 
 type RoleOption = 'empresa' | 'empleado' | 'cliente';
 
@@ -35,11 +35,29 @@ export default function Registro() {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
+  const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [inviteCode, setInviteCode] = useState('');
+  const [prefClientId, setPrefClientId] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
   const [registeredEmail, setRegisteredEmail] = useState('');
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
+
+  // Pre-rellenar desde URL: /registro?code=XXXX&rol=empleado|cliente&client_id=UUID
+  useEffect(() => {
+    const urlCode = searchParams.get('code');
+    const urlRol  = searchParams.get('rol') as RoleOption | null;
+    const urlCli  = searchParams.get('client_id');
+    if (urlCode) setInviteCode(urlCode);
+    if (urlCli)  setPrefClientId(urlCli);
+    if (urlRol && (urlRol === 'empresa' || urlRol === 'empleado' || urlRol === 'cliente')) {
+      setRole(urlRol);
+      setStep(2);
+    }
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   const handleSelectRole = (r: RoleOption) => {
     setRole(r);
@@ -125,19 +143,25 @@ export default function Registro() {
         if (clientError) console.error('Error al crear el registro de cliente', clientError);
       }
 
-      // Si es empresa o empleado y puso un código de invitación, unirse a esa
-      // empresa en vez de quedar sin vincular (o, para empresa, como dueña de
-      // una empresa vacía nueva).
+      // Si hay código de invitación, unirse a esa empresa.
+      //   · empresa → compañero del dueño (hereda Premium)
+      //   · empleado → trabajador de la empresa
+      //   · cliente (tienda con cuenta) → vinculado a su client_id
       const code = inviteCode.trim();
-      if ((role === 'empresa' || role === 'empleado') && code) {
+      if (code) {
+        const payload: Record<string, any> = { p_code: code, p_role: role };
+        if (role === 'cliente' && prefClientId) payload.p_client_id = prefClientId;
+
         if (authData.session) {
-          // Ya hay sesión activa: podemos llamar al RPC ahora mismo
-          const { error: joinError } = await supabase.rpc('join_company_by_code', { p_code: code });
-          if (joinError) console.error('Error al unirse a la empresa con el código de invitación', joinError);
+          const { error: joinError } = await supabase.rpc('join_company_by_code_v2', payload);
+          if (joinError) console.error('Error al unirse a la empresa con el código', joinError);
         } else {
-          // Requiere confirmar el email primero: guardamos el código
-          // y AuthContext lo aplicará automáticamente en el primer login.
+          // Supabase pide confirmar el email → guardamos para aplicar tras el login.
           localStorage.setItem('quickly_pending_invite_code', code);
+          if (role === 'cliente' && prefClientId) {
+            localStorage.setItem('quickly_pending_client_id', prefClientId);
+          }
+          localStorage.setItem('quickly_pending_role', role);
         }
       }
     }
@@ -264,7 +288,7 @@ export default function Registro() {
                 value={fullName}
                 onChange={(e) => setFullName(e.target.value)}
                 required
-                className="w-full px-3 py-2 rounded-lg border border-gray-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-gray-800 dark:text-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-orange-500/20 focus:border-orange-500"
+                className="auth-input w-full px-3 py-2 rounded-lg border border-gray-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-gray-800 dark:text-slate-100 text-sm focus:outline-none focus:ring-2 focus:ring-orange-500/20 focus:border-orange-500"
                 placeholder="Juan Pérez"
               />
             </div>
@@ -278,7 +302,7 @@ export default function Registro() {
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 required
-                className="w-full px-3 py-2 rounded-lg border border-gray-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-gray-800 dark:text-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-orange-500/20 focus:border-orange-500"
+                className="auth-input w-full px-3 py-2 rounded-lg border border-gray-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-gray-800 dark:text-slate-100 text-sm focus:outline-none focus:ring-2 focus:ring-orange-500/20 focus:border-orange-500"
                 placeholder="tu@email.com"
               />
             </div>
@@ -287,29 +311,55 @@ export default function Registro() {
               <label className="block text-sm font-medium text-gray-700 dark:text-slate-300 mb-1">
                 Contraseña
               </label>
-              <input
-                type="password"
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                required
-                minLength={6}
-                className="w-full px-3 py-2 rounded-lg border border-gray-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-gray-800 dark:text-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-orange-500/20 focus:border-orange-500"
-                placeholder="Mínimo 6 caracteres"
-              />
+              <div className="relative">
+                <input
+                  type={showPassword ? 'text' : 'password'}
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  required
+                  minLength={6}
+                  autoComplete="new-password"
+                  className="auth-input w-full pl-3 pr-10 py-2 rounded-lg border border-gray-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-gray-800 dark:text-slate-100 text-sm focus:outline-none focus:ring-2 focus:ring-orange-500/20 focus:border-orange-500"
+                  placeholder="Mínimo 6 caracteres"
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowPassword(v => !v)}
+                  aria-label={showPassword ? 'Ocultar contraseña' : 'Mostrar contraseña'}
+                  tabIndex={-1}
+                  className="absolute right-2 top-1/2 -translate-y-1/2 w-7 h-7 flex items-center justify-center text-gray-400 hover:text-orange-600 dark:text-slate-400 dark:hover:text-orange-400 rounded-md hover:bg-gray-100 dark:hover:bg-slate-700 transition-colors"
+                  title={showPassword ? 'Ocultar contraseña' : 'Mostrar contraseña'}
+                >
+                  <i className={`${showPassword ? 'ri-eye-off-line' : 'ri-eye-line'} text-base`} />
+                </button>
+              </div>
             </div>
 
             <div>
               <label className="block text-sm font-medium text-gray-700 dark:text-slate-300 mb-1">
                 Confirmar contraseña
               </label>
-              <input
-                type="password"
-                value={confirmPassword}
-                onChange={(e) => setConfirmPassword(e.target.value)}
-                required
-                className="w-full px-3 py-2 rounded-lg border border-gray-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-gray-800 dark:text-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-orange-500/20 focus:border-orange-500"
-                placeholder="Repite la contraseña"
-              />
+              <div className="relative">
+                <input
+                  type={showConfirmPassword ? 'text' : 'password'}
+                  value={confirmPassword}
+                  onChange={(e) => setConfirmPassword(e.target.value)}
+                  required
+                  autoComplete="new-password"
+                  className="auth-input w-full pl-3 pr-10 py-2 rounded-lg border border-gray-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-gray-800 dark:text-slate-100 text-sm focus:outline-none focus:ring-2 focus:ring-orange-500/20 focus:border-orange-500"
+                  placeholder="Repite la contraseña"
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowConfirmPassword(v => !v)}
+                  aria-label={showConfirmPassword ? 'Ocultar contraseña' : 'Mostrar contraseña'}
+                  tabIndex={-1}
+                  className="absolute right-2 top-1/2 -translate-y-1/2 w-7 h-7 flex items-center justify-center text-gray-400 hover:text-orange-600 dark:text-slate-400 dark:hover:text-orange-400 rounded-md hover:bg-gray-100 dark:hover:bg-slate-700 transition-colors"
+                  title={showConfirmPassword ? 'Ocultar contraseña' : 'Mostrar contraseña'}
+                >
+                  <i className={`${showConfirmPassword ? 'ri-eye-off-line' : 'ri-eye-line'} text-base`} />
+                </button>
+              </div>
             </div>
 
             {(role === 'empresa' || role === 'empleado') && (
@@ -321,7 +371,7 @@ export default function Registro() {
                   type="text"
                   value={inviteCode}
                   onChange={(e) => setInviteCode(e.target.value)}
-                  className="w-full px-3 py-2 rounded-lg border border-gray-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-gray-800 dark:text-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-orange-500/20 focus:border-orange-500"
+                  className="auth-input w-full px-3 py-2 rounded-lg border border-gray-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-gray-800 dark:text-slate-100 text-sm focus:outline-none focus:ring-2 focus:ring-orange-500/20 focus:border-orange-500"
                   placeholder="Si tu empresa ya usa Quickly, pídeselo"
                 />
                 <p className="text-xs text-gray-400 dark:text-slate-500 mt-1">

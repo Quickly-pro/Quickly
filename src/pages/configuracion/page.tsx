@@ -5,6 +5,7 @@ import Modal from '@/components/base/Modal';
 import { useTheme } from '@/hooks/useTheme';
 import { supabase } from '@/lib/supabase';
 import { useAuth } from '@/context/AuthContext';
+import CompanyFeaturesSection from '@/components/feature/CompanyFeaturesSection';
 
 // ─── Opciones de localización ──────────────────────────────────────────────
 
@@ -486,6 +487,9 @@ export default function Configuracion() {
         <h1 className="text-xl font-bold text-gray-800 dark:text-slate-100">Configuración</h1>
         <p className="text-sm text-gray-500 dark:text-slate-400 mt-0.5">Personaliza tu experiencia en Quickly</p>
       </div>
+
+      {/* Funciones activas (solo dueño empresa) */}
+      <CompanyFeaturesSection />
 
       {/* Notifications */}
       <div className="bg-white dark:bg-slate-900 rounded-xl border border-gray-100 dark:border-slate-700 p-6">

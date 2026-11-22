@@ -13,6 +13,8 @@ interface RouteRow {
   status: string;
   date: string;
   iva: string;
+  // Nota que el comercial escribió para este cliente en /hoja-pedidos
+  note: string;
 }
 
 const ROWS_INITIAL = 15;
@@ -26,13 +28,18 @@ export default function HojaRuta() {
   const [editValue, setEditValue] = useState('');
 
   const fetchAll = useCallback(async () => {
-    const [{ data: pedidos }, { data: items }, { data: extras }] = await Promise.all([
+    const [{ data: pedidos }, { data: items }, { data: extras }, { data: notes }] = await Promise.all([
       supabase.from('order_sheet_rows').select('*').order('id'),
       supabase.from('order_sheet_items').select('*').order('position'),
       supabase.from('route_sheet_extras').select('*'),
+      // Las notas que escribe el comercial en Hoja de Pedidos viven en esta tabla,
+      // enlazadas por row_id al order_sheet_row (la fila del cliente).
+      supabase.from('order_sheet_notes').select('row_id, note'),
     ]);
 
     const pedidosById = new Map((pedidos || []).map((p: any) => [p.id, p]));
+    const noteByRowId = new Map((notes || []).map((n: any) => [n.row_id, n.note || '']));
+
     const result: RouteRow[] = (items || [])
       .filter((it: any) => (it.product || it.quantity))
       .map((it: any) => {
@@ -50,6 +57,7 @@ export default function HojaRuta() {
           status: extra?.status || '',
           date: parent?.date || '',
           iva: extra?.iva || '',
+          note: noteByRowId.get(it.row_id) || '',
         };
       });
     setRows(result);
@@ -104,8 +112,8 @@ export default function HojaRuta() {
   const handlePrint = () => window.print();
 
   const handleExportCSV = () => {
-    const headers = ['#', 'Cliente', 'Dirección', 'Producto', 'Cant.', 'Precio', 'Total', 'Estado', 'Fecha', 'IVA'];
-    const data = rows.map((r, i) => [i + 1, r.client, r.address, r.product, r.quantity, r.price, r.total, r.status, r.date, r.iva]);
+    const headers = ['#', 'Cliente', 'Dirección', 'Producto', 'Cant.', 'Precio', 'Total', 'Estado', 'Fecha', 'IVA', 'Nota del comercial'];
+    const data = rows.map((r, i) => [i + 1, r.client, r.address, r.product, r.quantity, r.price, r.total, r.status, r.date, r.iva, r.note]);
     const csv = [headers, ...data].map(row => row.map(cell => `"${String(cell).replace(/"/g, '""')}"`).join(',')).join('\n');
     const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
     const url = URL.createObjectURL(blob);
@@ -174,6 +182,10 @@ export default function HojaRuta() {
               {['Cliente', 'Dirección', 'Producto', 'Cant.', 'Precio', 'Total', 'Estado', 'Fecha', 'IVA'].map((header) => (
                 <div key={header} className="w-32 h-10 border-r border-gray-200 dark:border-slate-700 flex items-center px-3 text-xs font-bold text-gray-700 dark:text-slate-200 flex-shrink-0 bg-gray-100 dark:bg-slate-800">{header}</div>
               ))}
+              {/* Columna Nota — ocupa todo el espacio sobrante */}
+              <div className="flex-1 min-w-[180px] h-10 flex items-center px-3 text-xs font-bold text-amber-700 dark:text-amber-300 bg-amber-50 dark:bg-amber-900/20">
+                <i className="ri-sticky-note-line mr-1.5" /> Nota del comercial
+              </div>
             </div>
 
             {visibleRows.length === 0 && !loading && (
@@ -184,16 +196,34 @@ export default function HojaRuta() {
 
             {visibleRows.map((row, idx) => (
               <div key={row.id} className={`flex border-b border-gray-100 dark:border-slate-800 ${rowBg(idx)}`}>
-                <div className="w-10 h-10 bg-gray-50 dark:bg-slate-800/30 border-r border-gray-200 dark:border-slate-700 flex items-center justify-center text-xs text-gray-400 dark:text-slate-500 flex-shrink-0">{idx + 1}</div>
+                <div className="w-10 min-h-10 bg-gray-50 dark:bg-slate-800/30 border-r border-gray-200 dark:border-slate-700 flex items-center justify-center text-xs text-gray-400 dark:text-slate-500 flex-shrink-0">{idx + 1}</div>
                 {renderCell(row, 'client', false)}
                 {renderCell(row, 'address', false)}
                 {renderCell(row, 'product', false)}
-                <div className="w-32 h-10 border-r border-gray-100 dark:border-slate-800 flex items-center px-3 text-xs text-gray-600 dark:text-slate-300 flex-shrink-0"><span>{row.quantity || ''}</span></div>
+                <div className="w-32 min-h-10 border-r border-gray-100 dark:border-slate-800 flex items-center px-3 text-xs text-gray-600 dark:text-slate-300 flex-shrink-0"><span>{row.quantity || ''}</span></div>
                 {renderCell(row, 'price', true)}
                 {renderCell(row, 'total', true)}
                 {renderCell(row, 'status', true)}
                 {renderCell(row, 'date', false)}
                 {renderCell(row, 'iva', true)}
+                {/* Nota del comercial — ocupa todo el espacio restante */}
+                <div
+                  className={`flex-1 min-w-[180px] min-h-10 flex items-center px-3 text-xs ${
+                    row.note
+                      ? 'bg-amber-50/80 dark:bg-amber-900/15 text-amber-900 dark:text-amber-100 font-medium'
+                      : 'text-gray-300 dark:text-slate-600 italic'
+                  }`}
+                  title={row.note || 'Sin nota del comercial'}
+                >
+                  {row.note ? (
+                    <div className="flex items-start gap-1.5 w-full">
+                      <i className="ri-sticky-note-line text-amber-500 dark:text-amber-400 mt-0.5 flex-shrink-0" />
+                      <span className="whitespace-pre-wrap break-words leading-snug">{row.note}</span>
+                    </div>
+                  ) : (
+                    <span>—</span>
+                  )}
+                </div>
               </div>
             ))}
           </div>
@@ -209,7 +239,7 @@ export default function HojaRuta() {
       )}
 
       <p className="text-xs text-gray-400 dark:text-slate-500">
-        Cliente, dirección, producto, cantidad y fecha vienen de Hoja de Pedidos — edítalos ahí. Aquí puedes rellenar precio, total, estado e IVA con doble clic.
+        Cliente, dirección, producto, cantidad, fecha y nota del comercial vienen de Hoja de Pedidos — edítalos ahí. Aquí puedes rellenar precio, total, estado e IVA con doble clic.
       </p>
     </div>
   );

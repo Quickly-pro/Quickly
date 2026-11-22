@@ -2,7 +2,9 @@ import { useState, useEffect, useCallback, useRef } from 'react';
 import { supabase } from '@/lib/supabase';
 import { useAuth } from '@/context/AuthContext';
 import { useChatMessages } from '@/hooks/useChatMessages';
+import { useCompany } from '@/hooks/useCompany';
 import Modal from '@/components/base/Modal';
+import InviteModal from '@/components/feature/InviteModal';
 
 const clientStatuses = [
   { value: 'activo', label: 'Activo', color: 'bg-green-50 text-green-600 dark:bg-green-900/20 dark:text-green-400' },
@@ -27,6 +29,8 @@ export default function Clientes() {
   const [showClientDetail, setShowClientDetail] = useState(false);
   const [showChat, setShowChat] = useState(false);
   const [showNewClient, setShowNewClient] = useState(false);
+  const [inviteClient, setInviteClient] = useState<any | null>(null);
+  const { data: company } = useCompany();
   const [clients, setClients] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [currentPage, setCurrentPage] = useState(1);
@@ -34,7 +38,8 @@ export default function Clientes() {
   const [activeTab, setActiveTab] = useState<'estadisticas' | 'rendimiento'>('estadisticas');
   const [timeFilter, setTimeFilter] = useState('1a');
   const [newClient, setNewClient] = useState({
-    name: '', contact: '', phone: '', email: '', address: '', status: 'activo', notes: ''
+    name: '', contact: '', phone: '', email: '', address: '', status: 'activo', notes: '',
+    whatsapp_phone: '', telegram_user: ''
   });
   const [saveClientError, setSaveClientError] = useState<string | null>(null);
   const [savingClient, setSavingClient] = useState(false);
@@ -128,6 +133,8 @@ export default function Clientes() {
       address: newClient.address || null,
       status: newClient.status || 'activo',
       notes: newClient.notes || null,
+      whatsapp_phone: newClient.whatsapp_phone || null,
+      telegram_user: newClient.telegram_user || null,
       avatar_url: clientPhoto || null,
       total_spent: 0,
     }]);
@@ -135,7 +142,7 @@ export default function Clientes() {
     if (!error) {
       setShowNewClient(false);
       setSaveClientError(null);
-      setNewClient({ name: '', contact: '', phone: '', email: '', address: '', status: 'activo', notes: '' });
+      setNewClient({ name: '', contact: '', phone: '', email: '', address: '', status: 'activo', notes: '', whatsapp_phone: '', telegram_user: '' });
       clearPhoto();
       fetchClients();
     } else {
@@ -296,6 +303,20 @@ export default function Clientes() {
 
   return (
     <div className="space-y-6">
+      {/* Banner explicativo */}
+      <div className="rounded-xl p-4 border border-blue-200 dark:border-blue-800/40 bg-blue-50 dark:bg-blue-900/10 flex items-start gap-3">
+        <div className="w-9 h-9 rounded-lg bg-blue-500 text-white flex items-center justify-center flex-shrink-0">
+          <i className="ri-store-2-line" />
+        </div>
+        <div className="flex-1 text-sm text-gray-700 dark:text-slate-300">
+          <p className="font-semibold text-gray-800 dark:text-slate-100 mb-0.5">Los clientes son a quién entregas (tiendas, bares, direcciones).</p>
+          <p className="text-xs text-gray-600 dark:text-slate-400">
+            Por defecto <strong>no necesitan cuenta</strong>. Si quieres que una tienda vea sus pedidos online, firme albaranes y descargue facturas,
+            usa el botón <strong>Invitar a la app</strong> dentro de su ficha. Para añadir repartidores usa la sección <strong>Empleados</strong>.
+          </p>
+        </div>
+      </div>
+
       {/* Top stats bar */}
       <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
         <div>
@@ -686,6 +707,18 @@ export default function Clientes() {
                     <i className="ri-delete-bin-line" />
                   </button>
                 </div>
+
+                {/* Invitar a la app — botón diferenciado */}
+                <button
+                  onClick={() => setInviteClient(selectedClient)}
+                  className="w-full py-2.5 bg-gradient-to-r from-blue-500 to-indigo-500 hover:from-blue-600 hover:to-indigo-600 text-white rounded-lg text-sm font-semibold flex items-center justify-center gap-2 shadow-sm"
+                >
+                  <i className="ri-send-plane-line" />
+                  Invitar a esta tienda a la app
+                </button>
+                <p className="text-[11px] text-center text-gray-400 dark:text-slate-500 -mt-1">
+                  Verán sus pedidos, podrán firmar entregas y descargar facturas.
+                </p>
               </div>
             )}
 
@@ -1014,6 +1047,32 @@ export default function Clientes() {
               ))}
             </select>
           </div>
+          <div className="grid grid-cols-2 gap-3">
+            <div>
+              <label className="text-sm text-gray-600 dark:text-slate-400 block mb-1 flex items-center gap-1">
+                <i className="ri-whatsapp-line text-green-500" /> WhatsApp
+              </label>
+              <input
+                type="tel"
+                placeholder="+34612345678 (opcional)"
+                value={newClient.whatsapp_phone}
+                onChange={e => setNewClient({ ...newClient, whatsapp_phone: e.target.value })}
+                className="w-full px-3 py-2 border border-gray-200 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 rounded-lg text-sm outline-none focus:border-orange-300"
+              />
+            </div>
+            <div>
+              <label className="text-sm text-gray-600 dark:text-slate-400 block mb-1 flex items-center gap-1">
+                <i className="ri-telegram-line text-sky-500" /> Telegram
+              </label>
+              <input
+                type="text"
+                placeholder="@usuario (opcional)"
+                value={newClient.telegram_user}
+                onChange={e => setNewClient({ ...newClient, telegram_user: e.target.value })}
+                className="w-full px-3 py-2 border border-gray-200 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 rounded-lg text-sm outline-none focus:border-orange-300"
+              />
+            </div>
+          </div>
           <div>
             <label className="text-sm text-gray-600 dark:text-slate-400 block mb-1">Notas</label>
             <textarea placeholder="Notas adicionales..." value={newClient.notes} onChange={e => setNewClient({...newClient, notes: e.target.value})} className="w-full px-3 py-2 border border-gray-200 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 rounded-lg text-sm outline-none focus:border-orange-300 resize-none" rows={2} maxLength={500} />
@@ -1034,6 +1093,17 @@ export default function Clientes() {
           </div>
         </div>
       </Modal>
+
+      {/* Invitar tienda-cliente a la app */}
+      <InviteModal
+        isOpen={!!inviteClient}
+        onClose={() => setInviteClient(null)}
+        mode="cliente"
+        code={company.inviteCode || ''}
+        clientId={inviteClient?.id ? String(inviteClient.id) : null}
+        clientName={inviteClient?.name}
+        companyName={company.name}
+      />
     </div>
   );
 }

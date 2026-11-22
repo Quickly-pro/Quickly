@@ -52,6 +52,9 @@ export const ROUTE_PERMISSIONS: Record<UserRole, string[]> = {
   ],
   empleado: [
     '/',
+    '/avisos',
+    '/incid-clientes',
+    '/tareas-ruta',
     '/mapa-reparto',
     '/hoja-ruta',
     '/hoja-pedidos',
@@ -106,6 +109,10 @@ interface SidebarItem {
   section: string;
   roles: UserRole[];
   premium?: boolean;
+  // Si está definida, el item solo aparece cuando la empresa
+  // tiene esta feature activada en company_profile.features.
+  // Si no se define, se muestra siempre (sujeto a rol).
+  feature?: string;
 }
 
 export const SIDEBAR_ITEMS: SidebarItem[] = [
@@ -114,27 +121,30 @@ export const SIDEBAR_ITEMS: SidebarItem[] = [
   { path: '/clientes',       label: 'Gestión de Clientes', icon: 'ri-team-line',              section: 'GESTIÓN EMPRESARIAL', roles: ['empresa'] },
   { path: '/productos',      label: 'Productos y Stock',   icon: 'ri-box-3-line',             section: 'GESTIÓN EMPRESARIAL', roles: ['empresa'] },
   { path: '/pedidos',        label: 'Gestión de Pedidos',  icon: 'ri-shopping-cart-2-line',   section: 'GESTIÓN EMPRESARIAL', roles: ['empresa'] },
-  { path: '/facturacion',    label: 'Facturas',             icon: 'ri-bill-line',             section: 'GESTIÓN EMPRESARIAL', roles: ['empresa'] },
-  { path: '/albaranes',      label: 'Albaranes',           icon: 'ri-file-paper-2-line',      section: 'GESTIÓN EMPRESARIAL', roles: ['empresa'] },
+  { path: '/facturacion',    label: 'Facturas',             icon: 'ri-bill-line',             section: 'GESTIÓN EMPRESARIAL', roles: ['empresa'], feature: 'facturas' },
+  { path: '/albaranes',      label: 'Albaranes',           icon: 'ri-file-paper-2-line',      section: 'GESTIÓN EMPRESARIAL', roles: ['empresa'], feature: 'albaranes' },
   { path: '/incidencias',    label: 'Incidencias y Tickets', icon: 'ri-error-warning-line',   section: 'GESTIÓN EMPRESARIAL', roles: ['empresa'] },
-  { path: '/incid-vehiculo', label: 'Incid. Vehículo',     icon: 'ri-car-line',               section: 'GESTIÓN EMPRESARIAL', roles: ['empresa'], premium: true },
-  { path: '/vehiculos',      label: 'Vehículos',           icon: 'ri-truck-line',             section: 'GESTIÓN EMPRESARIAL', roles: ['empresa'], premium: true },
+  { path: '/incid-vehiculo', label: 'Incid. Vehículo',     icon: 'ri-car-line',               section: 'GESTIÓN EMPRESARIAL', roles: ['empresa'], premium: true, feature: 'incidencias_vehiculo' },
+  { path: '/incid-clientes', label: 'Incid. Clientes',     icon: 'ri-user-voice-line',        section: 'GESTIÓN EMPRESARIAL', roles: ['empresa'] },
+  { path: '/vehiculos',      label: 'Vehículos',           icon: 'ri-truck-line',             section: 'GESTIÓN EMPRESARIAL', roles: ['empresa'], premium: true, feature: 'vehiculos_flota' },
 
   { path: '/mapa-reparto',   label: 'Rutas y Localización', icon: 'ri-route-line',             section: 'OPERACIONES',         roles: ['empresa'] },
   { path: '/hoja-ruta',      label: 'Hoja de Ruta',        icon: 'ri-route-line',             section: 'OPERACIONES',         roles: ['empresa'] },
   { path: '/hoja-pedidos',   label: 'Hoja de Pedidos',     icon: 'ri-file-list-3-line',       section: 'OPERACIONES',         roles: ['empresa'] },
   { path: '/hoja-calculo',   label: 'Hoja de Cálculo',     icon: 'ri-table-line',             section: 'OPERACIONES',         roles: ['empresa'], premium: true },
-  { path: '/cuadrante',      label: 'Cuadrante',           icon: 'ri-calendar-check-line',    section: 'OPERACIONES',         roles: ['empresa'] },
+  { path: '/cuadrante',      label: 'Cuadrante',           icon: 'ri-calendar-check-line',    section: 'OPERACIONES',         roles: ['empresa'], feature: 'cuadrante' },
+  { path: '/tareas-ruta',    label: 'Tareas de Ruta',      icon: 'ri-task-line',              section: 'OPERACIONES',         roles: ['empresa'] },
 
   { path: '/empresa',        label: 'Perfil Empresa',      icon: 'ri-building-2-line',        section: 'EMPRESA',             roles: ['empresa'] },
   { path: '/empleados',      label: 'Empleados',           icon: 'ri-user-settings-line',     section: 'EMPRESA',             roles: ['empresa'] },
-  { path: '/combustible',    label: 'Combustible',         icon: 'ri-gas-station-line',       section: 'EMPRESA',             roles: ['empresa'], premium: true },
+  { path: '/combustible',    label: 'Combustible',         icon: 'ri-gas-station-line',       section: 'EMPRESA',             roles: ['empresa'], premium: true, feature: 'combustible' },
   { path: '/estadisticas',   label: 'Estadísticas',        icon: 'ri-bar-chart-box-line',     section: 'EMPRESA',             roles: ['empresa'], premium: true },
-  { path: '/calendario',     label: 'Calendario',          icon: 'ri-calendar-line',          section: 'EMPRESA',             roles: ['empresa'] },
-  { path: '/control-horario', label: 'Control Horario',    icon: 'ri-time-line',              section: 'EMPRESA',             roles: ['empresa'] },
+  { path: '/calendario',     label: 'Calendario',          icon: 'ri-calendar-line',          section: 'EMPRESA',             roles: ['empresa'], feature: 'calendario' },
+  { path: '/control-horario', label: 'Control Horario',    icon: 'ri-time-line',              section: 'EMPRESA',             roles: ['empresa'], feature: 'control_horario' },
 
-  { path: '/comunicacion',   label: 'Chat General',        icon: 'ri-chat-3-line',            section: 'COMUNICACIÓN',        roles: ['empresa'] },
-  { path: '/email',          label: 'Correo',              icon: 'ri-mail-line',              section: 'COMUNICACIÓN',        roles: ['empresa'] },
+  { path: '/comunicacion',   label: 'Contactar',           icon: 'ri-whatsapp-line',          section: 'COMUNICACIÓN',        roles: ['empresa'] },
+  { path: '/avisos',         label: 'Avisos',              icon: 'ri-megaphone-line',         section: 'COMUNICACIÓN',        roles: ['empresa'] },
+  { path: '/email',          label: 'Correo',              icon: 'ri-mail-line',              section: 'COMUNICACIÓN',        roles: ['empresa'], feature: 'email_integrado' },
   { path: '/notificaciones', label: 'Notificaciones',      icon: 'ri-notification-3-line',    section: 'COMUNICACIÓN',        roles: ['empresa'] },
 
   { path: '/documentos',     label: 'Documentos',          icon: 'ri-folder-3-line',          section: 'DOCUMENTOS',          roles: ['empresa'] },
@@ -151,10 +161,12 @@ export const SIDEBAR_ITEMS: SidebarItem[] = [
   { path: '/hoja-ruta',      label: 'Hoja de Ruta',        icon: 'ri-route-line',             section: 'OPERACIONES',         roles: ['empleado'] },
   { path: '/hoja-pedidos',   label: 'Hoja de Pedidos',     icon: 'ri-file-list-3-line',       section: 'OPERACIONES',         roles: ['empleado'] },
   { path: '/cuadrante',      label: 'Cuadrante',           icon: 'ri-calendar-check-line',    section: 'OPERACIONES',         roles: ['empleado'] },
+  { path: '/tareas-ruta',    label: 'Mis Tareas',          icon: 'ri-task-line',              section: 'OPERACIONES',         roles: ['empleado'] },
 
   { path: '/albaranes',      label: 'Albaranes',           icon: 'ri-file-paper-2-line',      section: 'GESTIÓN',             roles: ['empleado'] },
   { path: '/incidencias',    label: 'Incidencias',         icon: 'ri-error-warning-line',     section: 'GESTIÓN',             roles: ['empleado'] },
   { path: '/incid-vehiculo', label: 'Incid. Vehículo',     icon: 'ri-car-line',               section: 'GESTIÓN',             roles: ['empleado'] },
+  { path: '/incid-clientes', label: 'Incid. Clientes',     icon: 'ri-user-voice-line',        section: 'GESTIÓN',             roles: ['empleado'] },
   { path: '/vehiculos',      label: 'Vehículos',           icon: 'ri-truck-line',             section: 'GESTIÓN',             roles: ['empleado'] },
 
   { path: '/calendario',     label: 'Calendario',          icon: 'ri-calendar-line',          section: 'PERSONAL',            roles: ['empleado'] },
@@ -165,7 +177,8 @@ export const SIDEBAR_ITEMS: SidebarItem[] = [
   { path: '/estadisticas',   label: 'Estadísticas',        icon: 'ri-bar-chart-box-line',     section: 'EMPRESA',             roles: ['empleado'], premium: true },
   { path: '/asistente',      label: 'Asistente IA',        icon: 'ri-sparkling-line',         section: 'EMPRESA',             roles: ['empleado'], premium: true },
 
-  { path: '/comunicacion',   label: 'Chat',                icon: 'ri-chat-3-line',            section: 'COMUNICACIÓN',        roles: ['empleado'] },
+  { path: '/comunicacion',   label: 'Contactar',           icon: 'ri-whatsapp-line',          section: 'COMUNICACIÓN',        roles: ['empleado'] },
+  { path: '/avisos',         label: 'Avisos',              icon: 'ri-megaphone-line',         section: 'COMUNICACIÓN',        roles: ['empleado'] },
   { path: '/notificaciones', label: 'Notificaciones',      icon: 'ri-notification-3-line',    section: 'COMUNICACIÓN',        roles: ['empleado'] },
 
   // ── CLIENTE: vista del cliente ───────────────────────────────────
@@ -180,7 +193,7 @@ export const SIDEBAR_ITEMS: SidebarItem[] = [
 
   { path: '/incidencias',    label: 'Mis Incidencias',     icon: 'ri-error-warning-line',     section: 'SOPORTE',             roles: ['cliente'] },
 
-  { path: '/comunicacion',   label: 'Chat',                icon: 'ri-chat-3-line',            section: 'COMUNICACIÓN',        roles: ['cliente'] },
+  { path: '/comunicacion',   label: 'Contactar',           icon: 'ri-whatsapp-line',          section: 'COMUNICACIÓN',        roles: ['cliente'] },
   { path: '/email',          label: 'Correo',              icon: 'ri-mail-line',              section: 'COMUNICACIÓN',        roles: ['cliente'] },
   { path: '/notificaciones', label: 'Notificaciones',      icon: 'ri-notification-3-line',    section: 'COMUNICACIÓN',        roles: ['cliente'] },
 ];
@@ -201,6 +214,7 @@ export function getSidebarSections(role: UserRole) {
       label: i.label,
       icon: i.icon,
       premium: i.premium,
+      feature: i.feature,
     })),
   }));
 }

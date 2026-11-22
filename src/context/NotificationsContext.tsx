@@ -11,6 +11,9 @@ export interface AppNotification {
   type: NotifType;
   time: string;
   read: boolean;
+  actionType?: string | null;      // 'employee_invite' | 'document' | 'chat' | …
+  actionPayload?: any | null;
+  resolvedAt?: string | null;
 }
 
 interface NotificationsContextType {
@@ -95,6 +98,9 @@ export function NotificationsProvider({ children }: { children: ReactNode }) {
         type: (n.type || 'system') as NotifType,
         time: timeAgo(n.created_at),
         read: !!n.read,
+        actionType: n.action_type || null,
+        actionPayload: n.action_payload || null,
+        resolvedAt: n.resolved_at || null,
       })));
     }
   }, [user]);
@@ -104,7 +110,7 @@ export function NotificationsProvider({ children }: { children: ReactNode }) {
     if (!user) return;
 
     const sub = supabase
-      .channel(`notifications_${user.id}_${Math.random()}`)
+      .channel(`notifications:${user.id}`)
       .on('postgres_changes', { event: '*', schema: 'public', table: 'notifications', filter: `user_id=eq.${user.id}` }, () => {
         fetchNotifications();
       })

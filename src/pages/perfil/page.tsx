@@ -1,4 +1,5 @@
 import { useState, useEffect, useRef } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { useProfile } from '@/hooks/useProfile';
 import { useClickOutside } from '@/hooks/useClickOutside';
 import { getGravatarUrl } from '@/lib/gravatar';
@@ -9,11 +10,14 @@ import { supabase } from '@/lib/supabase';
 import { useAuth } from '@/context/AuthContext';
 import { useCompany } from '@/hooks/useCompany';
 import { useRole } from '@/hooks/useRole';
+import { usePremium } from '@/hooks/usePremium';
 
 function CompanyAccessSection() {
+  const navigate = useNavigate();
   const { isCliente, isEmpleado } = useRole();
   const { data: company, isOwner, refetch } = useCompany();
   const { refreshUser } = useAuth();
+  const { isPremium, loading: premiumLoading } = usePremium();
   const [copied, setCopied] = useState(false);
   const [regenerating, setRegenerating] = useState(false);
   const [joinCode, setJoinCode] = useState('');
@@ -131,25 +135,58 @@ function CompanyAccessSection() {
         Comparte este código con tus empleados y compañeros. Al unirse, heredan automáticamente
         tu plan Premium — no tienen que pagar nada por separado.
       </p>
-      <div className="flex items-center gap-2">
-        <code className="flex-1 px-3 py-2.5 bg-gray-50 dark:bg-slate-800 border border-gray-200 dark:border-slate-600 rounded-lg text-sm font-mono text-gray-800 dark:text-slate-100 tracking-wider">
-          {company.inviteCode || '—'}
-        </code>
-        <button
-          onClick={handleCopy}
-          className="px-3 py-2.5 bg-orange-500 text-white rounded-lg text-xs font-medium hover:bg-orange-600 whitespace-nowrap"
-        >
-          {copied ? '¡Copiado!' : 'Copiar'}
-        </button>
-        <button
-          onClick={handleRegenerate}
-          disabled={regenerating}
-          title="Generar nuevo código (invalida el anterior)"
-          className="px-3 py-2.5 bg-gray-100 dark:bg-slate-800 text-gray-500 dark:text-slate-400 rounded-lg text-xs hover:bg-gray-200 dark:hover:bg-slate-700 disabled:opacity-50"
-        >
-          <i className="ri-refresh-line" />
-        </button>
+
+      {/* El código SOLO es visible con suscripción Premium activa.
+          Sin Premium → blur + CTA para suscribirse. */}
+      <div className="relative">
+        <div className={`flex items-center gap-2 ${!isPremium && !premiumLoading ? 'pointer-events-none select-none' : ''}`}>
+          <code
+            className={`flex-1 px-3 py-2.5 bg-gray-50 dark:bg-slate-800 border border-gray-200 dark:border-slate-600 rounded-lg text-sm font-mono text-gray-800 dark:text-slate-100 tracking-wider transition-all ${
+              !isPremium && !premiumLoading ? 'blur-md' : ''
+            }`}
+          >
+            {company.inviteCode || '—'}
+          </code>
+          <button
+            onClick={handleCopy}
+            disabled={!isPremium || premiumLoading}
+            className="px-3 py-2.5 bg-orange-500 text-white rounded-lg text-xs font-medium hover:bg-orange-600 whitespace-nowrap disabled:opacity-40 disabled:cursor-not-allowed"
+          >
+            {copied ? '¡Copiado!' : 'Copiar'}
+          </button>
+          <button
+            onClick={handleRegenerate}
+            disabled={regenerating || !isPremium || premiumLoading}
+            title="Generar nuevo código (invalida el anterior)"
+            className="px-3 py-2.5 bg-gray-100 dark:bg-slate-800 text-gray-500 dark:text-slate-400 rounded-lg text-xs hover:bg-gray-200 dark:hover:bg-slate-700 disabled:opacity-40 disabled:cursor-not-allowed"
+          >
+            <i className="ri-refresh-line" />
+          </button>
+        </div>
+
+        {/* Overlay bloqueador con CTA cuando no es Premium */}
+        {!isPremium && !premiumLoading && (
+          <div className="absolute inset-0 flex items-center justify-center">
+            <button
+              onClick={() => navigate('/upgrade-premium')}
+              className="inline-flex items-center gap-2 px-4 py-2 bg-gradient-to-r from-amber-500 to-orange-500 text-white rounded-lg text-sm font-semibold shadow-lg hover:from-amber-600 hover:to-orange-600 transition-all"
+            >
+              <i className="ri-vip-crown-line text-base" />
+              Desbloquear con Premium
+            </button>
+          </div>
+        )}
       </div>
+
+      {!isPremium && !premiumLoading && (
+        <p className="text-[11px] text-amber-600 dark:text-amber-400 flex items-start gap-1.5 bg-amber-50/70 dark:bg-amber-900/15 border border-amber-200 dark:border-amber-800/40 rounded-lg px-3 py-2">
+          <i className="ri-information-line text-sm mt-0.5 flex-shrink-0" />
+          <span>
+            Para invitar empleados y compartir Premium con ellos necesitas una suscripción activa.
+            Suscríbete para desbloquear el código de invitación.
+          </span>
+        </p>
+      )}
 
       <div className="border-t border-gray-100 dark:border-slate-700 pt-3">
         <p className="text-xs text-gray-500 dark:text-slate-400 mb-2">¿Tienes un código de otra empresa?</p>

@@ -19,7 +19,8 @@ export interface Attachment {
   duration?: number;
 }
 
-export function parseAttachment(text: string): Attachment | null {
+export function parseAttachment(text: string | null | undefined): Attachment | null {
+  if (!text || typeof text !== 'string') return null;
   if (!text.startsWith(ATTACH_PREFIX)) return null;
   try {
     return JSON.parse(text.slice(ATTACH_PREFIX.length)) as Attachment;
@@ -44,10 +45,12 @@ interface Props {
 }
 
 export default function MessageContent({ text, mine }: Props) {
-  const att = parseAttachment(text);
+  // Blindaje: text puede llegar null si se crea un mensaje sin cuerpo
+  const safeText = text ?? '';
+  const att = parseAttachment(safeText);
 
   if (!att) {
-    return <p className="break-words leading-relaxed whitespace-pre-wrap">{text}</p>;
+    return <p className="break-words leading-relaxed whitespace-pre-wrap">{safeText}</p>;
   }
 
   if (att.type === 'image') {

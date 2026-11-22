@@ -59,7 +59,7 @@ export default function ChatInputAddons({ onSendAttachment, disabled }: Props) {
     if (!file) return;
     e.target.value = '';
 
-    const isImage = file.type.startsWith('image/');
+    const isImage = (file.type || '').startsWith('image/');
 
     if (file.size > 10 * 1024 * 1024) {
       alert('El archivo no puede superar los 10 MB.');

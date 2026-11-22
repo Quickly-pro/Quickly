@@ -6,6 +6,8 @@ export default function ResetPassword() {
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
   const [loading, setLoading] = useState(false);
+  const [showNewPassword, setShowNewPassword] = useState(false);
+  const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [success, setSuccess] = useState(false);
   const [error, setError] = useState('');
   const [hashChecked, setHashChecked] = useState(false);
@@ -91,29 +93,53 @@ export default function ResetPassword() {
               <label className="block text-sm font-medium text-gray-700 dark:text-slate-300 mb-1">
                 Nueva contraseña
               </label>
+              <div className="relative">
               <input
-                type="password"
+                type={showNewPassword ? 'text' : 'password'}
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 required
                 minLength={6}
-                className="w-full px-3 py-2 rounded-lg border border-gray-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-gray-800 dark:text-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-orange-500/20 focus:border-orange-500"
+                className="auth-input w-full pl-3 pr-10 py-2 rounded-lg border border-gray-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-gray-800 dark:text-slate-100 text-sm focus:outline-none focus:ring-2 focus:ring-orange-500/20 focus:border-orange-500"
                 placeholder="Mínimo 6 caracteres"
               />
+              <button
+                type="button"
+                onClick={() => setShowNewPassword(v => !v)}
+                aria-label={showNewPassword ? 'Ocultar contraseña' : 'Mostrar contraseña'}
+                tabIndex={-1}
+                className="absolute right-2 top-1/2 -translate-y-1/2 w-7 h-7 flex items-center justify-center text-gray-400 hover:text-orange-600 dark:text-slate-400 dark:hover:text-orange-400 rounded-md hover:bg-gray-100 dark:hover:bg-slate-700 transition-colors"
+                title={showNewPassword ? 'Ocultar contraseña' : 'Mostrar contraseña'}
+              >
+                <i className={`${showNewPassword ? 'ri-eye-off-line' : 'ri-eye-line'} text-base`} />
+              </button>
+            </div>
             </div>
 
             <div>
               <label className="block text-sm font-medium text-gray-700 dark:text-slate-300 mb-1">
                 Confirmar contraseña
               </label>
+              <div className="relative">
               <input
-                type="password"
+                type={showConfirmPassword ? 'text' : 'password'}
                 value={confirmPassword}
                 onChange={(e) => setConfirmPassword(e.target.value)}
                 required
-                className="w-full px-3 py-2 rounded-lg border border-gray-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-gray-800 dark:text-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-orange-500/20 focus:border-orange-500"
+                className="auth-input w-full pl-3 pr-10 py-2 rounded-lg border border-gray-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-gray-800 dark:text-slate-100 text-sm focus:outline-none focus:ring-2 focus:ring-orange-500/20 focus:border-orange-500"
                 placeholder="Repite la contraseña"
               />
+              <button
+                type="button"
+                onClick={() => setShowConfirmPassword(v => !v)}
+                aria-label={showConfirmPassword ? 'Ocultar contraseña' : 'Mostrar contraseña'}
+                tabIndex={-1}
+                className="absolute right-2 top-1/2 -translate-y-1/2 w-7 h-7 flex items-center justify-center text-gray-400 hover:text-orange-600 dark:text-slate-400 dark:hover:text-orange-400 rounded-md hover:bg-gray-100 dark:hover:bg-slate-700 transition-colors"
+                title={showConfirmPassword ? 'Ocultar contraseña' : 'Mostrar contraseña'}
+              >
+                <i className={`${showConfirmPassword ? 'ri-eye-off-line' : 'ri-eye-line'} text-base`} />
+              </button>
+            </div>
             </div>
 
             {error && (

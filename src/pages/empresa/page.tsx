@@ -137,6 +137,8 @@ export default function Empresa() {
       paymentIban: editForm.paymentIban,
       paymentPaypal: editForm.paymentPaypal,
       paymentStripe: editForm.paymentStripe,
+      whatsappPhone: editForm.whatsappPhone,
+      telegramUser: editForm.telegramUser,
     });
     setIsSaving(false);
     if (result.success) {
@@ -420,6 +422,36 @@ export default function Empresa() {
                 onChange={(e) => setEditForm(f => ({ ...f, email: e.target.value }))}
                 className="w-full px-3 py-2.5 bg-gray-50 dark:bg-slate-800 border border-gray-200 dark:border-slate-600 rounded-lg text-sm text-gray-800 dark:text-slate-100 outline-none"
               />
+            </div>
+          </div>
+
+          {/* WhatsApp y Telegram de la empresa */}
+          <div className="grid grid-cols-2 gap-3">
+            <div>
+              <label className="text-sm text-gray-600 dark:text-slate-300 block mb-1 flex items-center gap-1">
+                <i className="ri-whatsapp-line text-green-500" /> WhatsApp de la empresa
+              </label>
+              <input
+                type="tel"
+                placeholder="+34612345678"
+                value={editForm.whatsappPhone || ''}
+                onChange={(e) => setEditForm(f => ({ ...f, whatsappPhone: e.target.value }))}
+                className="w-full px-3 py-2.5 bg-gray-50 dark:bg-slate-800 border border-gray-200 dark:border-slate-600 rounded-lg text-sm text-gray-800 dark:text-slate-100 outline-none"
+              />
+              <p className="text-[10px] text-gray-400 mt-0.5">Los empleados verán este botón.</p>
+            </div>
+            <div>
+              <label className="text-sm text-gray-600 dark:text-slate-300 block mb-1 flex items-center gap-1">
+                <i className="ri-telegram-line text-sky-500" /> Telegram de la empresa
+              </label>
+              <input
+                type="text"
+                placeholder="@miempresa"
+                value={editForm.telegramUser || ''}
+                onChange={(e) => setEditForm(f => ({ ...f, telegramUser: e.target.value }))}
+                className="w-full px-3 py-2.5 bg-gray-50 dark:bg-slate-800 border border-gray-200 dark:border-slate-600 rounded-lg text-sm text-gray-800 dark:text-slate-100 outline-none"
+              />
+              <p className="text-[10px] text-gray-400 mt-0.5">Opcional.</p>
             </div>
           </div>
           <div className="grid grid-cols-2 gap-3">

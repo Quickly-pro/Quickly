@@ -43,6 +43,9 @@ const Asistente      = lazy(() => import("../pages/asistente/page"));
 const UpgradePremium = lazy(() => import("../pages/upgrade-premium/page"));
 const TarjetaPromo   = lazy(() => import("../pages/tarjeta-promo/page"));
 const Seguimiento    = lazy(() => import("../pages/seguimiento/page"));
+const Avisos         = lazy(() => import("../pages/avisos/page"));
+const IncidClientes  = lazy(() => import("../pages/incid-clientes/page"));
+const TareasRuta     = lazy(() => import("../pages/tareas-ruta/page"));
 
 const routes: RouteObject[] = [
   { path: "/login",          element: <Login /> },
@@ -62,6 +65,9 @@ const routes: RouteObject[] = [
       { path: "/productos",       element: <Productos /> },
       { path: "/incidencias",     element: <Incidencias /> },
       { path: "/incid-vehiculo",  element: <IncidVehiculo /> },
+      { path: "/incid-clientes",  element: <IncidClientes /> },
+      { path: "/tareas-ruta",     element: <TareasRuta /> },
+      { path: "/avisos",          element: <Avisos /> },
       { path: "/comunicacion",    element: <Comunicacion /> },
       { path: "/pedidos",         element: <Pedidos /> },
       { path: "/hoja-calculo",    element: <HojaCalculo /> },

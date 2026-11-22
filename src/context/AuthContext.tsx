@@ -77,11 +77,18 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           // Si venimos de un registro con código de invitación pendiente
           // (guardado en registro/page.tsx), lo aplicamos ahora que ya
           // hay sesión confirmada.
-          const pendingCode = localStorage.getItem('quickly_pending_invite_code');
+          const pendingCode     = localStorage.getItem('quickly_pending_invite_code');
+          const pendingRole     = localStorage.getItem('quickly_pending_role');
+          const pendingClientId = localStorage.getItem('quickly_pending_client_id');
           if (pendingCode && !profile.company_id) {
-            const { data: joinResult, error: joinError } = await supabase.rpc('join_company_by_code', { p_code: pendingCode });
+            const payload: Record<string, any> = { p_code: pendingCode };
+            if (pendingRole) payload.p_role = pendingRole;
+            if (pendingClientId) payload.p_client_id = pendingClientId;
+            const { data: joinResult, error: joinError } = await supabase.rpc('join_company_by_code_v2', payload);
             if (joinError) console.error('Error uniéndose a la empresa por código de invitación:', joinError);
             localStorage.removeItem('quickly_pending_invite_code');
+            localStorage.removeItem('quickly_pending_role');
+            localStorage.removeItem('quickly_pending_client_id');
             if (joinResult?.success) {
               // Recargar el perfil para reflejar el company_id recién asignado
               const { data: refreshed } = await supabase

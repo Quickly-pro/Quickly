@@ -8,6 +8,7 @@ import PageTransition from './PageTransition';
 import RoleGuard from './RoleGuard';
 import ErrorBoundary from '@/components/base/ErrorBoundary';
 import PageSkeleton from '@/components/base/PageSkeleton';
+import OnboardingGate from './OnboardingGate';
 import { useAuth } from '@/context/AuthContext';
 
 export default function Layout() {
@@ -49,6 +50,7 @@ export default function Layout() {
       </div>
       {user && <BottomNav />}
       {user && <AssistantWidget />}
+      {user && <OnboardingGate>{null}</OnboardingGate>}
     </div>
   );
 }

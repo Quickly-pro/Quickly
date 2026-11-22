@@ -1,10 +1,11 @@
 import { useState, useEffect, useCallback } from 'react';
 import { useLocation, Link } from 'react-router-dom';
 import { useNotificationsContext } from '@/context/NotificationsContext';
-import { useCompany } from '@/hooks/useCompany';
 import { useRole } from '@/hooks/useRole';
 import { usePremium } from '@/hooks/usePremium';
+import { useCompanyFeatures } from '@/hooks/useCompanyFeatures';
 import { useLanguage } from '@/context/LanguageContext';
+import type { FeatureKey } from '@/lib/features';
 
 
 // Mapa de path → clave de traducción
@@ -29,22 +30,34 @@ interface SidebarProps {
 export default function Sidebar({ collapsed, setCollapsed }: SidebarProps) {
   const location = useLocation();
   const { unreadCount } = useNotificationsContext();
-  const { data: company } = useCompany();
   const { sidebarSections, isCliente, isEmpleado } = useRole();
   const { isPremium } = usePremium();
+  const { isEnabled, onboardingCompleted } = useCompanyFeatures();
   const { t } = useLanguage();
 
   // Solo empresa ve bloqueos y badges PRO según su plan
   // Clientes y empleados no tienen items premium en su sidebar, así que locked siempre es false para ellos
   const isEmpresa = !isCliente && !isEmpleado;
 
-  const enrichedSections = sidebarSections.map((sec) => ({
-    ...sec,
-    items: sec.items.map((item) => ({
-      ...item,
-      locked: isEmpresa && (item as any).premium && !isPremium,
-    })),
-  }));
+  // Filtra items ocultando los que requieren una feature que la empresa
+  // no activó. Mientras el onboarding NO esté completado, mostramos todo
+  // (para no romper la primera vista antes de configurar).
+  const enrichedSections = sidebarSections
+    .map((sec) => ({
+      ...sec,
+      items: sec.items
+        .filter((item) => {
+          const feat = (item as { feature?: string }).feature;
+          if (!feat) return true;
+          if (!onboardingCompleted) return true;
+          return isEnabled(feat as FeatureKey);
+        })
+        .map((item) => ({
+          ...item,
+          locked: isEmpresa && (item as any).premium && !isPremium,
+        })),
+    }))
+    .filter((sec) => sec.items.length > 0);
 
   const renderItem = useCallback((item: { path: string; label: string; icon: string; premium?: boolean; locked?: boolean }) => {
     const isActive = location.pathname === item.path;
@@ -100,14 +113,13 @@ export default function Sidebar({ collapsed, setCollapsed }: SidebarProps) {
           <div className="relative flex-shrink-0">
             <div className="absolute inset-0 rounded-lg bg-orange-500/20 dark:bg-orange-500/10 blur-sm" />
             <img
-              src={company.logo || '/logo.png'}
-              alt={company.name}
+              src="/logo.png"
+              alt="Quickly"
               className="relative w-8 h-8 object-contain flex-shrink-0 rounded-lg"
-              onError={(e) => { (e.target as HTMLImageElement).src = '/logo.png'; }}
             />
           </div>
           {!collapsed && (
-            <span className="font-bold text-lg whitespace-nowrap text-gray-800 dark:neon-gradient-text">{(company.name || 'Mi Empresa').split(' ')[0]}</span>
+            <span className="font-bold text-lg whitespace-nowrap text-gray-800 dark:neon-gradient-text">Quickly</span>
           )}
         </div>
 

@@ -1,8 +1,8 @@
 import { useState, useRef } from 'react';
 import { Link } from 'react-router-dom';
+import { supabase } from '@/lib/supabase';
 import { useTheme } from '@/hooks/useTheme';
 import { useNotificationsContext } from '@/context/NotificationsContext';
-import { useCompany } from '@/hooks/useCompany';
 import { useAuth } from '@/context/AuthContext';
 import { useNavigate } from 'react-router-dom';
 import { useClickOutside } from '@/hooks/useClickOutside';
@@ -15,7 +15,6 @@ export default function Navbar() {
 
   const { isDark, toggle } = useTheme();
   const { notifications, unreadCount, markAllRead, markRead, browserPermission, requestBrowserPermission } = useNotificationsContext();
-  const { data: company } = useCompany();
   const { user, logout } = useAuth();
   const navigate = useNavigate();
   const { lang, setLang, currentLang, t } = useLanguage();
@@ -63,16 +62,15 @@ export default function Navbar() {
   return (
     <header className="h-16 bg-white dark:glass-navbar border-b border-gray-100 flex items-center justify-between pr-3 sm:pr-4 md:pr-6 sticky top-0 z-30">
 
-      {/* Izquierda: logo + nombre empresa — pegados a la esquina, logo a toda altura */}
+      {/* Izquierda: logo + marca Quickly — el logo del app NUNCA se reemplaza por el de la empresa */}
       <div className="h-full flex items-center gap-2 md:gap-3 min-w-0">
         <img
-          src={company.logo || '/logo.png'}
-          alt={company.name}
+          src="/logo.png"
+          alt="Quickly"
           className="h-full w-14 sm:w-16 object-contain flex-shrink-0"
-          onError={(e) => { (e.target as HTMLImageElement).src = '/logo.png'; }}
         />
         <div className="min-w-0">
-          <h2 className="text-sm md:text-base font-semibold text-gray-800 dark:text-slate-100 truncate">{(company.name || 'Mi Empresa').split(' ')[0]}</h2>
+          <h2 className="text-sm md:text-base font-semibold text-gray-800 dark:text-slate-100 truncate">Quickly</h2>
           <p className="text-[10px] md:text-xs text-gray-400 dark:text-slate-500 hidden sm:block">{t('managementPanel')}</p>
         </div>
       </div>
@@ -198,7 +196,9 @@ export default function Navbar() {
                     <p className="text-sm text-gray-500 dark:text-slate-400">No hay notificaciones</p>
                   </div>
                 ) : (
-                  notifications.slice(0, 8).map((n) => (
+                  notifications.slice(0, 8).map((n) => {
+                    const isInvite = n.actionType === 'employee_invite' && !n.resolvedAt;
+                    return (
                     <div
                       key={n.id}
                       onClick={() => markRead(n.id)}
@@ -211,10 +211,40 @@ export default function Navbar() {
                         <p className="text-sm font-medium text-gray-800 dark:text-slate-100">{n.title}</p>
                         <p className="text-sm text-gray-600 dark:text-slate-400 mt-0.5">{n.text}</p>
                         <p className="text-xs text-gray-400 dark:text-slate-500 mt-1">{n.time}</p>
+
+                        {isInvite && (
+                          <div className="flex gap-2 mt-2" onClick={(e) => e.stopPropagation()}>
+                            <button
+                              onClick={async () => {
+                                const inviteId = n.actionPayload?.invite_id;
+                                if (!inviteId) return;
+                                await supabase.rpc('accept_employee_invite', { p_invite_id: inviteId });
+                                markRead(n.id);
+                                // Pequeño refresco para que el perfil recoja el company_id nuevo
+                                setTimeout(() => window.location.reload(), 300);
+                              }}
+                              className="px-3 py-1.5 bg-emerald-500 hover:bg-emerald-600 text-white rounded-lg text-xs font-semibold flex items-center gap-1"
+                            >
+                              <i className="ri-check-line" /> Aceptar
+                            </button>
+                            <button
+                              onClick={async () => {
+                                const inviteId = n.actionPayload?.invite_id;
+                                if (!inviteId) return;
+                                await supabase.rpc('reject_employee_invite', { p_invite_id: inviteId });
+                                markRead(n.id);
+                              }}
+                              className="px-3 py-1.5 bg-gray-100 dark:bg-slate-800 hover:bg-gray-200 dark:hover:bg-slate-700 text-gray-700 dark:text-slate-200 rounded-lg text-xs font-medium flex items-center gap-1"
+                            >
+                              <i className="ri-close-line" /> Rechazar
+                            </button>
+                          </div>
+                        )}
                       </div>
                       {!n.read && <span className="w-2 h-2 rounded-full bg-orange-500 flex-shrink-0 mt-1.5" />}
                     </div>
-                  ))
+                    );
+                  })
                 )}
               </div>
               <div className="px-4 py-2 border-t border-gray-100 dark:border-slate-700 text-center flex-shrink-0">
@@ -226,10 +256,9 @@ export default function Navbar() {
           )}
         </div>
 
-        {/* Chat */}
-        <Link to="/comunicacion" className="w-9 h-9 flex items-center justify-center rounded-lg hover:bg-gray-50 dark:hover:bg-slate-800 relative">
-          <i className="ri-chat-1-line text-lg text-gray-600 dark:text-slate-300" />
-          <span className="absolute top-1 right-1 w-2 h-2 bg-green-500 rounded-full" />
+        {/* Contactar (WhatsApp / Telegram) */}
+        <Link to="/comunicacion" className="w-9 h-9 flex items-center justify-center rounded-lg hover:bg-green-50 dark:hover:bg-green-900/20 relative" title="Contactar">
+          <i className="ri-whatsapp-line text-lg text-green-600 dark:text-green-400" />
         </Link>
 
         {/* Profile */}

@@ -2,6 +2,32 @@
 @tailwind components;
 @tailwind utilities;
 
+/* ============================================================
+   Autofill (Chrome/Edge/Safari) — por defecto pinta los inputs
+   con fondo amarillo o blanco y texto negro, ignorando los
+   colores de la app. Forzamos aquí que el texto se vea bien
+   tanto en claro como en oscuro, y quitamos el fondo horrible.
+   La clase .auth-input se aplica en los inputs de login,
+   registro y recuperar.
+   ============================================================ */
+.auth-input:-webkit-autofill,
+.auth-input:-webkit-autofill:hover,
+.auth-input:-webkit-autofill:focus,
+.auth-input:-webkit-autofill:active {
+  -webkit-text-fill-color: #1f2937; /* gray-800 */
+  -webkit-box-shadow: 0 0 0px 1000px #ffffff inset;
+  transition: background-color 9999s ease-out, color 9999s ease-out;
+  caret-color: #1f2937;
+}
+.dark .auth-input:-webkit-autofill,
+.dark .auth-input:-webkit-autofill:hover,
+.dark .auth-input:-webkit-autofill:focus,
+.dark .auth-input:-webkit-autofill:active {
+  -webkit-text-fill-color: #f1f5f9; /* slate-100 */
+  -webkit-box-shadow: 0 0 0px 1000px #1e293b inset; /* slate-800 */
+  caret-color: #f1f5f9;
+}
+
 @layer base {
   /* Dark mode overrides for gray classes that lack explicit dark variants */
   .dark .text-gray-800 { color: rgb(241 245 249); }
@@ -146,6 +172,20 @@
     transform: translateX(0);
     opacity: 1;
   }
+}
+
+@keyframes slideInLeft {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(0);
+  }
+}
+
+@keyframes fadeIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
 }
 
 /* ============================================================

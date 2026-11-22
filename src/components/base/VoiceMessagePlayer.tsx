@@ -38,32 +38,46 @@ export default function VoiceMessagePlayer({ src, mine = false, knownDuration }:
     setLoadError(false);
     setLoaded(false);
 
-    const onLoaded = () => {
-      if (isFinite(audio.duration)) setDuration(audio.duration);
+    const markLoaded = () => {
+      if (isFinite(audio.duration) && audio.duration > 0) setDuration(audio.duration);
       setLoaded(true);
       setLoadError(false);
     };
+
     const onTime = () => setCurrentTime(audio.currentTime);
-    const onEnd = () => { setPlaying(false); setCurrentTime(0); };
+    const onEnd  = () => { setPlaying(false); setCurrentTime(0); };
     const onError = () => { setLoadError(true); setLoaded(false); setPlaying(false); };
-    const onStalled = () => { setLoadError(true); };
 
-    audio.addEventListener('loadedmetadata', onLoaded);
-    audio.addEventListener('timeupdate', onTime);
-    audio.addEventListener('ended', onEnd);
-    audio.addEventListener('error', onError);
+    // En Chrome/Opera modernos a veces `loadedmetadata` llega sin duración
+    // válida; usamos varios eventos y si alguno dice "OK" lo damos por bueno.
+    audio.addEventListener('loadedmetadata', markLoaded);
+    audio.addEventListener('loadeddata',     markLoaded);
+    audio.addEventListener('canplay',        markLoaded);
+    audio.addEventListener('canplaythrough', markLoaded);
+    audio.addEventListener('timeupdate',     onTime);
+    audio.addEventListener('ended',          onEnd);
+    audio.addEventListener('error',          onError);
 
-    // Si en 10s no ha cargado metadata ni ha dado error, mostramos el aviso
-    // igualmente — mejor un mensaje claro que una rueda de carga infinita.
+    // Fuerza carga (por si el navegador no autoinicia con preload=metadata)
+    try { audio.load(); } catch { /* ignore */ }
+
+    // Si en 5s nada ha respondido, mostramos aviso. Antes eran 10s.
     const timeout = setTimeout(() => {
-      if (!audio.duration || !isFinite(audio.duration)) onStalled();
-    }, 10000);
+      if (!audio.duration || !isFinite(audio.duration)) {
+        // Aun así quizá se reproduce al pulsar play → no marcamos error dura,
+        // solo "loaded" para quitar el spinner.
+        setLoaded(true);
+      }
+    }, 5000);
 
     return () => {
-      audio.removeEventListener('loadedmetadata', onLoaded);
-      audio.removeEventListener('timeupdate', onTime);
-      audio.removeEventListener('ended', onEnd);
-      audio.removeEventListener('error', onError);
+      audio.removeEventListener('loadedmetadata', markLoaded);
+      audio.removeEventListener('loadeddata',     markLoaded);
+      audio.removeEventListener('canplay',        markLoaded);
+      audio.removeEventListener('canplaythrough', markLoaded);
+      audio.removeEventListener('timeupdate',     onTime);
+      audio.removeEventListener('ended',          onEnd);
+      audio.removeEventListener('error',          onError);
       clearTimeout(timeout);
     };
   }, [src]);

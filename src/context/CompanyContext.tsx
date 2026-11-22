@@ -48,6 +48,8 @@ export interface CompanyData {
   paymentPaypal?: string;
   paymentStripe?: string;
   inviteCode?: string;
+  whatsappPhone?: string;
+  telegramUser?: string;
 }
 
 const STORAGE_KEY = 'quickly_company_data';
@@ -74,6 +76,8 @@ function fromDb(row: any): CompanyData {
     paymentPaypal:  row.payment_paypal || '',
     paymentStripe:  row.payment_stripe || '',
     inviteCode:     row.invite_code    || '',
+    whatsappPhone:  row.whatsapp_phone || '',
+    telegramUser:   row.telegram_user  || '',
   };
 }
 
@@ -98,6 +102,8 @@ function toDb(data: Partial<CompanyData>): Record<string, any> {
   if (data.paymentIban    !== undefined) db.payment_iban    = data.paymentIban;
   if (data.paymentPaypal  !== undefined) db.payment_paypal  = data.paymentPaypal;
   if (data.paymentStripe  !== undefined) db.payment_stripe  = data.paymentStripe;
+  if (data.whatsappPhone  !== undefined) db.whatsapp_phone  = data.whatsappPhone;
+  if (data.telegramUser   !== undefined) db.telegram_user   = data.telegramUser;
   return db;
 }
 
