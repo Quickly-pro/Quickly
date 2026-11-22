@@ -76,9 +76,14 @@ export default function ControlHorario() {
   // El tick se usa solo para re-render; eslint:
   void tick;
 
+  // Por defecto SOLO mostramos los fichajes del día actual.
+  // Los anteriores quedan archivados en Documentos (RPC archive_old_timesheets).
+  // El usuario puede seleccionar otra fecha con el filtro de fecha para
+  // consultar un día concreto si aún no se ha archivado.
+  const todayLocal = new Date().toLocaleDateString('en-CA');
   const filtered = entries.filter((e) => {
     const matchSearch = !search || e.employee?.toLowerCase().includes(search.toLowerCase());
-    const matchDate = !dateFilter || e.date === dateFilter;
+    const matchDate  = dateFilter ? e.date === dateFilter : e.date === todayLocal;
     return matchSearch && matchDate;
   });
 
