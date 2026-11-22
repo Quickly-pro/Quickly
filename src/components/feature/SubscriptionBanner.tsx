@@ -1,5 +1,6 @@
 import { Link } from 'react-router-dom';
 import { usePremium } from '@/hooks/usePremium';
+import { useRole } from '@/hooks/useRole';
 
 interface SubscriptionBannerProps {
   variant?: 'compact' | 'full';
@@ -7,8 +8,11 @@ interface SubscriptionBannerProps {
 
 export default function SubscriptionBanner({ variant = 'compact' }: SubscriptionBannerProps) {
   const { subscription, loading, isPremium, isTrial, trialDaysLeft, isSharedFromCompany } = usePremium();
+  const { isCliente } = useRole();
 
   if (loading) return null;
+  // Los clientes NO ven ni usan Premium (es cosa de empresas/empleados).
+  if (isCliente) return null;
 
   const periodEnd = subscription?.current_period_end
     ? new Date(subscription.current_period_end).toLocaleDateString('es-ES', { day: 'numeric', month: 'long' })

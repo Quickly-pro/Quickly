@@ -39,13 +39,14 @@ const DAYS = ['Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb', 'Dom'];
 const FULL_DAYS = ['Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado', 'Domingo'];
 
 const shiftLabels: Record<string, string> = {
-  morning: 'M',
-  evening: 'T',
-  night: 'N',
-  free: 'Día libre',
+  morning:  'M',
+  evening:  'T',
+  night:    'N',
+  work:     'Trabaja',
+  free:     'Día libre',
+  festivo:  'Festivo',
   vacation: 'Vacaciones',
-  swap: 'Intercambio',
-  half: 'Media jornada',
+  swap:     'Intercambio',
   '': '',
 };
 
@@ -53,10 +54,12 @@ const shiftColors: Record<string, string> = {
   morning:  'bg-amber-100 dark:bg-amber-900/30 text-amber-700 dark:text-amber-400',
   evening:  'bg-sky-100 dark:bg-sky-900/30 text-sky-700 dark:text-sky-400',
   night:    'bg-rose-100 dark:bg-rose-900/30 text-rose-700 dark:text-rose-400',
-  free:     'bg-white dark:bg-white/90 text-gray-800 border border-gray-300',
-  vacation: 'bg-blue-500 text-white',
-  swap:     'bg-red-500 text-white',
-  half:     'bg-purple-100 dark:bg-purple-900/30 text-purple-700 dark:text-purple-300',
+  work:     'bg-emerald-100 dark:bg-emerald-900/30 text-emerald-800 dark:text-emerald-300 font-semibold',
+  // Día libre: fondo pastel gris claro, letra oscura legible SIEMPRE
+  free:     'bg-gray-100 dark:bg-slate-200 text-gray-700 dark:text-gray-800 border border-gray-300',
+  festivo:  'bg-yellow-100 dark:bg-yellow-900/30 text-yellow-800 dark:text-yellow-300 font-semibold',
+  vacation: 'bg-blue-500 text-white font-semibold',
+  swap:     'bg-red-500 text-white font-semibold',
   '': 'bg-transparent',
 };
 
@@ -64,15 +67,17 @@ const shiftBgHover: Record<string, string> = {
   morning:  'hover:bg-amber-200 dark:hover:bg-amber-900/50',
   evening:  'hover:bg-sky-200 dark:hover:bg-sky-900/50',
   night:    'hover:bg-rose-200 dark:hover:bg-rose-900/50',
-  free:     'hover:bg-gray-100 dark:hover:bg-gray-200',
+  work:     'hover:bg-emerald-200 dark:hover:bg-emerald-900/50',
+  free:     'hover:bg-gray-200 dark:hover:bg-slate-300',
+  festivo:  'hover:bg-yellow-200 dark:hover:bg-yellow-900/50',
   vacation: 'hover:bg-blue-600',
   swap:     'hover:bg-red-600',
-  half:     'hover:bg-purple-200 dark:hover:bg-purple-900/50',
   '':       'hover:bg-gray-50 dark:hover:bg-slate-800',
 };
 
-// Ciclo: vacío → mañana → tarde → noche → media → libre → vacaciones → intercambio → vacío
-const shiftCycle = ['', 'morning', 'evening', 'night', 'half', 'free', 'vacation', 'swap'];
+// Ciclo al clicar una celda: vacío → trabaja → M → T → N → día libre → festivo → vacaciones → vacío
+// "Intercambio" NO está en el ciclo porque tiene su propio botón visible (se usa cuando dos empleados cambian turno).
+const shiftCycle = ['', 'work', 'morning', 'evening', 'night', 'free', 'festivo', 'vacation'];
 
 function getMondayOfWeek(date: Date): Date {
   const d = new Date(date);
@@ -487,25 +492,24 @@ export default function Cuadrante() {
             </button>
           </div>
 
-          {/* Pending swaps button — solo empresa */}
-          {isEmpresa && (
-            <button
-              onClick={() => setShowPendingSwaps(!showPendingSwaps)}
-              className={`px-3 py-2 rounded-lg text-sm font-medium transition-all flex items-center gap-2 whitespace-nowrap
-                ${pendingSwapsCount > 0 ? 'bg-orange-100 text-orange-700 dark:bg-orange-900/30 dark:text-orange-400' : 'bg-gray-100 text-gray-600 dark:bg-slate-800 dark:text-slate-400'}
-              `}
-            >
-              <div className="w-4 h-4 flex items-center justify-center">
-                <i className="ri-swap-line" />
-              </div>
-              Intercambios
-              {pendingSwapsCount > 0 && (
-                <span className="w-5 h-5 rounded-full bg-orange-500 text-white text-[10px] font-bold flex items-center justify-center">
-                  {pendingSwapsCount}
-                </span>
-              )}
-            </button>
-          )}
+          {/* Pending swaps — botón MUY visible */}
+          <button
+            onClick={() => setShowPendingSwaps(!showPendingSwaps)}
+            title="Solicitudes de intercambio de turnos entre empleados"
+            className={`px-4 py-2 rounded-lg text-sm font-bold transition-all flex items-center gap-2 whitespace-nowrap shadow-sm
+              ${pendingSwapsCount > 0
+                ? 'bg-red-500 hover:bg-red-600 text-white animate-pulse'
+                : 'bg-red-100 text-red-700 border border-red-300 hover:bg-red-200 dark:bg-red-900/30 dark:text-red-300 dark:border-red-700/50'}
+            `}
+          >
+            <i className="ri-swap-line text-lg" />
+            Intercambios de turno
+            {pendingSwapsCount > 0 && (
+              <span className="w-5 h-5 rounded-full bg-white text-red-600 text-[10px] font-bold flex items-center justify-center">
+                {pendingSwapsCount}
+              </span>
+            )}
+          </button>
 
           {isEmpresa && (
             <button
@@ -627,8 +631,16 @@ export default function Cuadrante() {
               <span className="text-xs text-gray-600 dark:text-slate-400">Noche (N)</span>
             </div>
             <div className="flex items-center gap-2">
-              <span className="w-4 h-4 rounded bg-white border border-gray-300" />
+              <span className="w-4 h-4 rounded bg-emerald-100 dark:bg-emerald-900/30" />
+              <span className="text-xs text-gray-600 dark:text-slate-400">Trabaja</span>
+            </div>
+            <div className="flex items-center gap-2">
+              <span className="w-4 h-4 rounded bg-gray-100 dark:bg-slate-200 border border-gray-300" />
               <span className="text-xs text-gray-600 dark:text-slate-400">Día libre</span>
+            </div>
+            <div className="flex items-center gap-2">
+              <span className="w-4 h-4 rounded bg-yellow-100 dark:bg-yellow-900/30" />
+              <span className="text-xs text-gray-600 dark:text-slate-400">Festivo</span>
             </div>
             <div className="flex items-center gap-2">
               <span className="w-4 h-4 rounded bg-blue-500" />
@@ -636,11 +648,7 @@ export default function Cuadrante() {
             </div>
             <div className="flex items-center gap-2">
               <span className="w-4 h-4 rounded bg-red-500" />
-              <span className="text-xs text-gray-600 dark:text-slate-400">Intercambio</span>
-            </div>
-            <div className="flex items-center gap-2">
-              <span className="w-4 h-4 rounded bg-purple-100 dark:bg-purple-900/30" />
-              <span className="text-xs text-gray-600 dark:text-slate-400">Media jornada</span>
+              <span className="text-xs text-gray-600 dark:text-slate-400">Intercambio (botón 🔄)</span>
             </div>
           </div>
         </div>

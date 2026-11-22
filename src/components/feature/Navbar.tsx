@@ -4,6 +4,7 @@ import { supabase } from '@/lib/supabase';
 import { useTheme } from '@/hooks/useTheme';
 import { useNotificationsContext } from '@/context/NotificationsContext';
 import { useAuth } from '@/context/AuthContext';
+import { useRole } from '@/hooks/useRole';
 import { useNavigate } from 'react-router-dom';
 import { useClickOutside } from '@/hooks/useClickOutside';
 import { useLanguage, LANGUAGES } from '@/context/LanguageContext';
@@ -16,6 +17,7 @@ export default function Navbar() {
   const { isDark, toggle } = useTheme();
   const { notifications, unreadCount, markAllRead, markRead, browserPermission, requestBrowserPermission } = useNotificationsContext();
   const { user, logout } = useAuth();
+  const { isCliente, isEmpleado } = useRole();
   const navigate = useNavigate();
   const { lang, setLang, currentLang, t } = useLanguage();
 
@@ -71,7 +73,9 @@ export default function Navbar() {
         />
         <div className="min-w-0">
           <h2 className="text-sm md:text-base font-semibold text-gray-800 dark:text-slate-100 truncate">Quickly</h2>
-          <p className="text-[10px] md:text-xs text-gray-400 dark:text-slate-500 hidden sm:block">{t('managementPanel')}</p>
+          <p className="text-[10px] md:text-xs text-gray-400 dark:text-slate-500 hidden sm:block">
+            {isCliente ? 'Panel de Cliente' : isEmpleado ? 'Panel de Empleado' : t('managementPanel')}
+          </p>
         </div>
       </div>
 

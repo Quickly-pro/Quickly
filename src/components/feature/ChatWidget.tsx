@@ -84,6 +84,10 @@ export default function ChatWidget() {
   const formatTime = (iso: string) =>
     new Date(iso).toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' });
 
+  // Chat interno retirado — ahora todo va por WhatsApp/Telegram.
+  // Mantenemos el componente por compat pero NO lo renderizamos nunca.
+  return null;
+  // eslint-disable-next-line no-unreachable
   if (!isEmpleado && !isCliente) return null;
 
   return (

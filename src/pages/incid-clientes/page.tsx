@@ -250,14 +250,14 @@ export default function IncidClientes() {
         </div>
       )}
 
-      {/* Modal nueva incidencia — centrado y cierra al clic fuera */}
+      {/* Modal nueva incidencia — pegado ARRIBA y cierra al clic fuera */}
       {showNew && (
         <div
-          className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto"
+          className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-start justify-center p-4 pt-10 sm:pt-16 overflow-y-auto"
           onClick={() => setShowNew(false)}
         >
           <div
-            className={`${CARD} w-full max-w-lg p-5 space-y-3 max-h-[90vh] overflow-y-auto`}
+            className={`${CARD} w-full max-w-lg p-5 space-y-3 max-h-[85vh] overflow-y-auto`}
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex items-center justify-between">

@@ -72,6 +72,7 @@ export const ROUTE_PERMISSIONS: Record<UserRole, string[]> = {
   cliente: [
     // El cliente SOLO ve lo suyo.
     '/',
+    '/productos',             // catálogo de la empresa (solo ver y pedir)
     '/pedidos',               // crear nuevos pedidos y ver los suyos
     '/facturacion',           // sus facturas
     '/mapa-reparto',          // dónde viene su pedido + ETA
@@ -171,6 +172,7 @@ export const SIDEBAR_ITEMS: SidebarItem[] = [
   // ── CLIENTE: solo sus cosas ──────────────────────────────────────
   { path: '/',                label: 'Inicio',              icon: 'ri-home-5-line',         section: 'INICIO',          roles: ['cliente'] },
 
+  { path: '/productos',       label: 'Catálogo',            icon: 'ri-store-2-line',        section: 'MIS PEDIDOS',    roles: ['cliente'] },
   { path: '/pedidos',         label: 'Mis Pedidos',         icon: 'ri-shopping-cart-2-line', section: 'MIS PEDIDOS',    roles: ['cliente'] },
   { path: '/facturacion',     label: 'Mis Facturas',        icon: 'ri-bill-line',           section: 'MIS PEDIDOS',    roles: ['cliente'] },
   { path: '/documentos',      label: 'Documentos',          icon: 'ri-folder-3-line',       section: 'MIS PEDIDOS',    roles: ['cliente'] },
