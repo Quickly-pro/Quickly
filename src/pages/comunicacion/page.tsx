@@ -3,6 +3,7 @@
 // Ya no hay chat interno. Botones directos a WhatsApp y Telegram.
 // =============================================================
 import { useState, useEffect, useCallback, useMemo } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { supabase } from '@/lib/supabase';
 import { useRole } from '@/hooks/useRole';
 import { useCompany } from '@/hooks/useCompany';
@@ -39,6 +40,7 @@ function tgLink(user?: string | null, msg?: string): string {
 export default function Comunicacion() {
   const { isEmpresa, isEmpleado } = useRole();
   const { data: company } = useCompany();
+  const navigate = useNavigate();
 
   const [employees, setEmployees] = useState<Contact[]>([]);
   const [clients, setClients]     = useState<Contact[]>([]);
@@ -259,16 +261,64 @@ export default function Comunicacion() {
         {!loading && filtered.length === 0 && (
           <div className="col-span-full bg-white dark:bg-slate-900 rounded-xl border border-gray-100 dark:border-slate-700 p-10 text-center">
             <div className="w-14 h-14 mx-auto mb-3 rounded-full bg-gray-100 dark:bg-slate-800 flex items-center justify-center">
-              <i className="ri-user-search-line text-2xl text-gray-400 dark:text-slate-500" />
+              <i className={`${tab === 'employees' ? 'ri-team-line' : 'ri-store-2-line'} text-2xl text-gray-400 dark:text-slate-500`} />
             </div>
-            <p className="text-sm text-gray-500 dark:text-slate-400">
-              {tab === 'employees' ? 'Aún no has añadido empleados.' : 'Aún no has añadido clientes.'}
+            <p className="text-sm text-gray-700 dark:text-slate-300 font-semibold">
+              {tab === 'employees' ? 'Aún no has añadido empleados' : 'Aún no has añadido clientes'}
             </p>
-            <p className="text-xs text-gray-400 dark:text-slate-500 mt-1">
-              Añade teléfono, WhatsApp o Telegram desde la ficha para poder contactarles.
+            <p className="text-xs text-gray-500 dark:text-slate-400 mt-1 max-w-sm mx-auto">
+              {tab === 'employees'
+                ? 'Añade a tu equipo desde la sección Empleados. Rellena su WhatsApp o Telegram y aparecerán aquí listos para contactar.'
+                : 'Añade tus tiendas o clientes desde la sección Clientes. Rellena su WhatsApp o Telegram y aparecerán aquí.'}
             </p>
+
+            <div className="flex flex-wrap items-center justify-center gap-2 mt-4">
+              {tab === 'employees' ? (
+                <button
+                  onClick={() => navigate('/empleados')}
+                  className="px-4 py-2 bg-orange-500 hover:bg-orange-600 text-white rounded-lg text-sm font-semibold flex items-center gap-2"
+                >
+                  <i className="ri-add-line" />
+                  Ir a Empleados
+                </button>
+              ) : (
+                <button
+                  onClick={() => navigate('/clientes')}
+                  className="px-4 py-2 bg-orange-500 hover:bg-orange-600 text-white rounded-lg text-sm font-semibold flex items-center gap-2"
+                >
+                  <i className="ri-add-line" />
+                  Ir a Clientes
+                </button>
+              )}
+              <button
+                onClick={() => navigate('/empresa')}
+                className="px-4 py-2 bg-gray-100 dark:bg-slate-800 hover:bg-gray-200 dark:hover:bg-slate-700 text-gray-700 dark:text-slate-200 rounded-lg text-sm font-medium flex items-center gap-2"
+              >
+                <i className="ri-settings-3-line" />
+                Mi WhatsApp de empresa
+              </button>
+            </div>
           </div>
         )}
+      </div>
+
+      {/* Mini-guía siempre visible */}
+      <div className="rounded-xl p-4 border border-blue-200 dark:border-blue-800/40 bg-blue-50 dark:bg-blue-900/10 text-sm text-gray-700 dark:text-slate-300">
+        <p className="font-semibold text-blue-800 dark:text-blue-200 mb-2 flex items-center gap-1">
+          <i className="ri-question-line" />
+          ¿Cómo añado empleados y clientes para contactar?
+        </p>
+        <ol className="text-xs space-y-1.5 ml-5 list-decimal">
+          <li>
+            Ve a <button onClick={() => navigate('/empleados')} className="text-orange-600 dark:text-orange-400 underline font-medium">Empleados</button> → "Añadir manualmente" o "Invitar por WhatsApp". Rellena el campo WhatsApp (con prefijo internacional, p.ej. <code className="bg-white dark:bg-slate-800 px-1 rounded">+34612345678</code>) y/o Telegram (<code className="bg-white dark:bg-slate-800 px-1 rounded">@usuario</code>).
+          </li>
+          <li>
+            Ve a <button onClick={() => navigate('/clientes')} className="text-orange-600 dark:text-orange-400 underline font-medium">Clientes</button> → "Añadir Cliente". Mismos campos.
+          </li>
+          <li>
+            Vuelve aquí → verás su tarjeta con los botones verde (WhatsApp) y azul (Telegram). Un clic abre la conversación.
+          </li>
+        </ol>
       </div>
 
       <div className="rounded-xl p-4 border border-emerald-200 dark:border-emerald-800/40 bg-emerald-50 dark:bg-emerald-900/10 text-sm text-gray-700 dark:text-slate-300">
