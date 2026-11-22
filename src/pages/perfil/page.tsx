@@ -216,6 +216,148 @@ function CompanyAccessSection() {
   );
 }
 
+// ─────────────────────────────────────────────────────────────────
+// Sección SOLO para clientes: introducir código de empresa para
+// vincularse como cliente y recibir catálogo, pedidos, facturas...
+// ─────────────────────────────────────────────────────────────────
+function ClientLinkCompanySection() {
+  const { isCliente } = useRole();
+  const { user, refreshUser } = useAuth();
+  const [linkedCompanyName, setLinkedCompanyName] = useState<string | null>(null);
+  const [code, setCode] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [msg, setMsg] = useState<{ type: 'ok' | 'err'; text: string } | null>(null);
+
+  useEffect(() => {
+    if (!isCliente || !user?.company_id) return;
+    supabase
+      .from('company_settings')
+      .select('name')
+      .eq('user_id', user.company_id)
+      .maybeSingle()
+      .then(({ data }) => setLinkedCompanyName(data?.name || null));
+  }, [isCliente, user?.company_id]);
+
+  if (!isCliente) return null;
+
+  // Ya vinculado: mostrar la empresa y botón para desvincular
+  if (user?.company_id) {
+    return (
+      <div className="bg-gradient-to-br from-emerald-50 to-blue-50 dark:from-emerald-900/20 dark:to-blue-900/20 border border-emerald-200 dark:border-emerald-800/40 rounded-xl p-5">
+        <div className="flex items-start gap-3">
+          <div className="w-11 h-11 rounded-xl bg-emerald-500 text-white flex items-center justify-center flex-shrink-0">
+            <i className="ri-shield-check-line text-xl" />
+          </div>
+          <div className="flex-1 min-w-0">
+            <p className="text-sm font-bold text-emerald-800 dark:text-emerald-300">
+              Vinculado con {linkedCompanyName || 'tu proveedor'}
+            </p>
+            <p className="text-xs text-emerald-700 dark:text-emerald-300/80 mt-0.5">
+              Ya puedes ver su catálogo, hacer pedidos, recibir facturas y comunicados.
+            </p>
+            <button
+              onClick={async () => {
+                if (!confirm('¿Seguro que quieres dejar de ser cliente de esta empresa?')) return;
+                await supabase.rpc('leave_company');
+                await refreshUser();
+                window.location.reload();
+              }}
+              className="mt-3 text-xs text-red-600 hover:underline"
+            >
+              Dejar de ser cliente de esta empresa
+            </button>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  const handleLink = async () => {
+    const trimmed = code.trim();
+    if (!trimmed) {
+      setMsg({ type: 'err', text: 'Introduce el código que te dio tu proveedor.' });
+      return;
+    }
+    setBusy(true);
+    setMsg(null);
+    const { data, error } = await supabase.rpc('join_company_by_code_v2', {
+      p_code: trimmed,
+      p_role: 'cliente',
+    });
+    setBusy(false);
+    if (error || !(data as any)?.success) {
+      setMsg({
+        type: 'err',
+        text: (data as any)?.error || error?.message || 'No se pudo vincular. Comprueba el código.',
+      });
+      return;
+    }
+    setMsg({
+      type: 'ok',
+      text: `¡Vinculado con ${(data as any).company_name || 'tu proveedor'}! Ya puedes ver su catálogo.`,
+    });
+    setCode('');
+    await refreshUser();
+    setTimeout(() => window.location.reload(), 1500);
+  };
+
+  return (
+    <div className="bg-white dark:bg-slate-900 rounded-xl border border-gray-100 dark:border-slate-700 p-5 space-y-4">
+      <div className="flex items-start gap-3">
+        <div className="w-11 h-11 rounded-xl bg-blue-500 text-white flex items-center justify-center flex-shrink-0">
+          <i className="ri-link text-xl" />
+        </div>
+        <div className="flex-1 min-w-0">
+          <h3 className="text-base font-bold text-gray-800 dark:text-slate-100">
+            Vincularme con mi proveedor
+          </h3>
+          <p className="text-xs text-gray-500 dark:text-slate-400 mt-1">
+            Introduce el código que te dio tu proveedor (panadería, distribuidora, etc.)
+            para ver su catálogo y hacer tus pedidos desde aquí.
+          </p>
+        </div>
+      </div>
+
+      <div className="flex gap-2">
+        <input
+          type="text"
+          value={code}
+          onChange={(e) => setCode(e.target.value.toUpperCase())}
+          placeholder="Código (ej: A3F7-9BQ2)"
+          className="flex-1 px-4 py-3 bg-gray-50 dark:bg-slate-800 border border-gray-200 dark:border-slate-700 rounded-lg text-base font-mono tracking-widest text-center text-gray-800 dark:text-slate-100 outline-none focus:border-blue-400"
+        />
+        <button
+          onClick={handleLink}
+          disabled={busy || !code.trim()}
+          className="px-5 py-3 bg-blue-500 hover:bg-blue-600 text-white rounded-lg text-sm font-semibold disabled:opacity-50 flex items-center gap-2"
+        >
+          {busy ? (
+            <div className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" />
+          ) : (
+            <i className="ri-link" />
+          )}
+          Vincular
+        </button>
+      </div>
+
+      {msg && (
+        <div className={`p-3 rounded-lg text-sm ${
+          msg.type === 'ok'
+            ? 'bg-emerald-50 dark:bg-emerald-900/20 border border-emerald-200 dark:border-emerald-800/40 text-emerald-700 dark:text-emerald-300'
+            : 'bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800/40 text-red-700 dark:text-red-300'
+        }`}>
+          <i className={`${msg.type === 'ok' ? 'ri-check-double-line' : 'ri-error-warning-line'} mr-1`} />
+          {msg.text}
+        </div>
+      )}
+
+      <p className="text-[11px] text-gray-400 dark:text-slate-500">
+        ¿No tienes código? Pídeselo a tu proveedor. Ellos lo encuentran en su perfil.
+      </p>
+    </div>
+  );
+}
+
 export default function Perfil() {
   const { profile, saving, updateProfile, updateAvatar } = useProfile();
 
@@ -406,6 +548,7 @@ export default function Perfil() {
 
       {/* Empresa y Premium compartido */}
       <CompanyAccessSection />
+      <ClientLinkCompanySection />
 
       {/* Form */}
       <div className="bg-white dark:bg-slate-900 rounded-xl border border-gray-100 dark:border-slate-700 p-6 space-y-5">

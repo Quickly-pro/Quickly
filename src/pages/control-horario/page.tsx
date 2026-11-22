@@ -4,6 +4,15 @@ import { useClickOutside } from '@/hooks/useClickOutside';
 import { useRole } from '@/hooks/useRole';
 import Modal from '@/components/base/Modal';
 
+// Formatea una diferencia en milisegundos como HH:MM:SS
+function fmtElapsed(ms: number): string {
+  const total = Math.max(0, Math.floor(ms / 1000));
+  const h = String(Math.floor(total / 3600)).padStart(2, '0');
+  const m = String(Math.floor((total % 3600) / 60)).padStart(2, '0');
+  const s = String(total % 60).padStart(2, '0');
+  return `${h}:${m}:${s}`;
+}
+
 interface TimeEntry {
   id: number;
   employee: string;
@@ -42,7 +51,25 @@ export default function ControlHorario() {
 
   useEffect(() => {
     fetchData();
+    // Realtime: cuando cualquier empleado fichea entrada/salida,
+    // la pantalla de empresa se refresca sola. Sin recargar la página.
+    const sub = supabase
+      .channel('control_horario_live')
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'time_tracking' }, () => {
+        fetchData();
+      })
+      .subscribe();
+    return () => { sub.unsubscribe(); };
   }, []);
+
+  // Cronómetro en vivo: tick cada segundo para actualizar las horas de los activos
+  const [tick, setTick] = useState(0);
+  useEffect(() => {
+    const id = setInterval(() => setTick(t => t + 1), 1000);
+    return () => clearInterval(id);
+  }, []);
+  // El tick se usa solo para re-render; eslint:
+  void tick;
 
   const filtered = entries.filter((e) => {
     const matchSearch = !search || e.employee?.toLowerCase().includes(search.toLowerCase());
@@ -96,6 +123,39 @@ export default function ControlHorario() {
           </button>
         )}
       </div>
+
+      {/* En vivo: empleados fichados sin salida con cronómetro corriendo */}
+      {(() => {
+        const today = new Date().toISOString().split('T')[0];
+        const activos = entries.filter(e => e.date === today && e.check_in && !e.check_out);
+        if (activos.length === 0) return null;
+        return (
+          <div className="rounded-2xl p-4 border-2 border-emerald-300 dark:border-emerald-700/50 bg-emerald-50 dark:bg-emerald-900/10">
+            <p className="text-sm font-bold text-emerald-800 dark:text-emerald-300 mb-3 flex items-center gap-2">
+              <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
+              En turno ahora mismo ({activos.length})
+            </p>
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+              {activos.map(e => {
+                const start = new Date(`${e.date}T${e.check_in}`);
+                const elapsed = Date.now() - start.getTime();
+                return (
+                  <div key={e.id} className="bg-white dark:bg-slate-900 rounded-xl p-3 border border-emerald-200 dark:border-emerald-800/40">
+                    <div className="flex items-center justify-between mb-1">
+                      <p className="font-semibold text-sm text-gray-800 dark:text-slate-100 truncate">{e.employee}</p>
+                      <span className="text-[10px] text-emerald-600 dark:text-emerald-400 font-bold">● ACTIVO</span>
+                    </div>
+                    <p className="text-[11px] text-gray-500 dark:text-slate-400">Entrada: {e.check_in}</p>
+                    <p className="text-2xl font-bold text-emerald-600 dark:text-emerald-400 tabular-nums mt-1">
+                      {fmtElapsed(elapsed)}
+                    </p>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        );
+      })()}
 
       {/* KPIs */}
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
