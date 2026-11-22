@@ -2,6 +2,7 @@ import { useState, useRef } from 'react';
 import { useClickOutside } from '@/hooks/useClickOutside';
 import { useCompany } from '@/hooks/useCompany';
 import { useRole } from '@/hooks/useRole';
+import { supabase } from '@/lib/supabase';
 import Modal from '@/components/base/Modal';
 import ImageWithFallback from '@/components/base/ImageWithFallback';
 
@@ -176,7 +177,41 @@ export default function Empresa() {
 
       {/* Company Card */}
       <div className="bg-white dark:bg-slate-900 rounded-xl border border-gray-100 dark:border-slate-700 overflow-hidden">
-        <div className="h-32" style={{ backgroundColor: company.brandColor }} />
+        <div
+          className="h-32 relative group"
+          style={company.banner
+            ? { backgroundImage: `url(${company.banner})`, backgroundSize: 'cover', backgroundPosition: 'center' }
+            : { backgroundColor: company.brandColor }}
+        >
+          {!isReadOnly && (
+            <label
+              className="absolute top-3 right-3 w-9 h-9 rounded-full bg-black/50 hover:bg-black/70 text-white flex items-center justify-center cursor-pointer opacity-0 group-hover:opacity-100 transition-opacity"
+              title="Cambiar banner"
+            >
+              <i className="ri-pencil-line" />
+              <input
+                type="file"
+                accept="image/*"
+                className="hidden"
+                onChange={(e) => {
+                  const file = e.target.files?.[0];
+                  if (!file) return;
+                  const reader = new FileReader();
+                  reader.onload = async (ev) => {
+                    const dataUrl = ev.target?.result as string;
+                    // Update directamente al company_settings
+                    await supabase.from('company_settings').upsert({
+                      user_id: (await supabase.auth.getSession()).data.session?.user?.id,
+                      banner: dataUrl,
+                    }, { onConflict: 'user_id' });
+                    window.location.reload();
+                  };
+                  reader.readAsDataURL(file);
+                }}
+              />
+            </label>
+          )}
+        </div>
         <div className="px-6 pb-6">
           <div className="flex items-end -mt-12 mb-4">
             <div className="w-24 h-24 rounded-2xl border-4 border-white dark:border-slate-900 bg-white dark:bg-slate-800 shadow-sm overflow-hidden">

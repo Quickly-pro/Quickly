@@ -40,10 +40,29 @@ export interface NoticeRead {
   read_at: string;
 }
 
-export const PRIORITY_META: Record<NoticePriority, { label: string; icon: string; badge: string; bar: string }> = {
-  normal:     { label: 'Normal',     icon: 'ri-megaphone-line',      badge: 'bg-sky-50 text-sky-600 border-sky-200 dark:bg-sky-900/20 dark:text-sky-300 dark:border-sky-700/40',         bar: 'bg-sky-500' },
-  importante: { label: 'Importante', icon: 'ri-error-warning-line',  badge: 'bg-amber-50 text-amber-600 border-amber-200 dark:bg-amber-900/20 dark:text-amber-300 dark:border-amber-700/40', bar: 'bg-amber-500' },
-  urgente:    { label: 'Urgente',    icon: 'ri-alarm-warning-line',  badge: 'bg-red-50 text-red-600 border-red-200 dark:bg-red-900/20 dark:text-red-300 dark:border-red-700/40',           bar: 'bg-red-500' },
+export const PRIORITY_META: Record<NoticePriority, { label: string; icon: string; badge: string; bar: string; card: string; pulse?: string }> = {
+  normal:     {
+    label: 'Normal',
+    icon: 'ri-megaphone-line',
+    badge: 'bg-white text-gray-700 border-gray-200 dark:bg-slate-800 dark:text-slate-100 dark:border-slate-600',
+    bar:   'bg-gray-400',
+    card:  'border-gray-200 dark:border-slate-700',
+  },
+  importante: {
+    label: 'Importante',
+    icon: 'ri-error-warning-line',
+    badge: 'bg-orange-50 text-orange-700 border-orange-300 dark:bg-orange-900/30 dark:text-orange-300 dark:border-orange-700/50',
+    bar:   'bg-orange-500',
+    card:  'border-orange-300 dark:border-orange-700/60 shadow-[0_0_0_1px_rgba(249,115,22,0.15)]',
+  },
+  urgente: {
+    label: 'Urgente',
+    icon: 'ri-alarm-warning-line',
+    badge: 'bg-red-50 text-red-700 border-red-300 dark:bg-red-900/30 dark:text-red-300 dark:border-red-700/50',
+    bar:   'bg-red-500',
+    card:  'border-red-400 dark:border-red-600 shadow-[0_0_0_2px_rgba(239,68,68,0.25)]',
+    pulse: 'animate-pulse',
+  },
 };
 
 /* ── Incidencias de cliente ───────────────────────────────────────────── */

@@ -78,15 +78,28 @@ export default function Navbar() {
       {/* Derecha: acciones */}
       <div className="flex items-center gap-1 md:gap-2 flex-shrink-0">
 
-        {/* Search — desktop */}
-        <div className="hidden md:flex items-center bg-gray-50 dark:bg-white/5 dark:border dark:border-orange-500/10 rounded-xl px-3 py-1.5 mr-1 transition-all dark:focus-within:border-orange-500/30 dark:focus-within:shadow-[0_0_12px_rgba(249,115,22,0.1)]">
+        {/* Search — desktop (más ancho, visualmente centrado por flex-1 fuera) */}
+        <div className="hidden md:flex items-center bg-gray-50 dark:bg-white/5 dark:border dark:border-orange-500/10 rounded-xl px-3 py-1.5 mr-1 transition-all dark:focus-within:border-orange-500/30 dark:focus-within:shadow-[0_0_12px_rgba(249,115,22,0.1)] w-72">
           <i className="ri-search-line text-gray-400 dark:text-orange-400/60 text-sm mr-2" />
           <input
             type="text"
             placeholder={t('search')}
-            className="bg-transparent text-sm text-gray-700 dark:text-slate-200 outline-none w-40"
+            className="bg-transparent text-sm text-gray-700 dark:text-slate-200 outline-none flex-1"
           />
         </div>
+
+        {/* Filtro luz azul — cuidar la vista */}
+        <button
+          onClick={() => {
+            const html = document.documentElement;
+            const active = html.classList.toggle('blue-light-filter');
+            try { localStorage.setItem('quickly_blue_light', active ? '1' : '0'); } catch { /* ignore */ }
+          }}
+          className="w-9 h-9 flex items-center justify-center rounded-xl hover:bg-amber-50 dark:hover:bg-amber-900/20 transition-all"
+          title="Filtro de luz azul (cuidar la vista)"
+        >
+          <i className="ri-eye-line text-lg text-amber-500" />
+        </button>
 
         {/* 🌐 Selector de idioma — SIEMPRE VISIBLE */}
         <div className="relative" ref={langRef}>

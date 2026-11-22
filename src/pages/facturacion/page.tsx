@@ -494,6 +494,16 @@ export default function Facturacion() {
                           <button onClick={() => { setSelectedInvoice(invoice); setShowPdfModal(true); }} className="w-8 h-8 flex items-center justify-center rounded-lg hover:bg-gray-100 dark:hover:bg-slate-800" title="Descargar PDF">
                             <i className="ri-file-pdf-line text-gray-500 dark:text-slate-400" />
                           </button>
+                          <button
+                            onClick={async () => {
+                              const { data: items } = await supabase.from('invoice_items').select('*').eq('invoice_id', invoice.id);
+                              generateInvoicePDF(invoice, items || []);
+                            }}
+                            className="w-8 h-8 flex items-center justify-center rounded-lg hover:bg-gray-100 dark:hover:bg-slate-800"
+                            title="Imprimir"
+                          >
+                            <i className="ri-printer-line text-gray-500 dark:text-slate-400" />
+                          </button>
                         </div>
                       </td>
                     </tr>

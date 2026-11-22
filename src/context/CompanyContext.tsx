@@ -50,6 +50,7 @@ export interface CompanyData {
   inviteCode?: string;
   whatsappPhone?: string;
   telegramUser?: string;
+  banner?: string;
 }
 
 const STORAGE_KEY = 'quickly_company_data';
@@ -78,6 +79,7 @@ function fromDb(row: any): CompanyData {
     inviteCode:     row.invite_code    || '',
     whatsappPhone:  row.whatsapp_phone || '',
     telegramUser:   row.telegram_user  || '',
+    banner:         row.banner         || '',
   };
 }
 
@@ -104,6 +106,7 @@ function toDb(data: Partial<CompanyData>): Record<string, any> {
   if (data.paymentStripe  !== undefined) db.payment_stripe  = data.paymentStripe;
   if (data.whatsappPhone  !== undefined) db.whatsapp_phone  = data.whatsappPhone;
   if (data.telegramUser   !== undefined) db.telegram_user   = data.telegramUser;
+  if (data.banner         !== undefined) db.banner          = data.banner;
   return db;
 }
 

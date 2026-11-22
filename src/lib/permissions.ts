@@ -51,40 +51,33 @@ export const ROUTE_PERMISSIONS: Record<UserRole, string[]> = {
     '/configuracion',
   ],
   empleado: [
+    // El empleado SOLO tiene lo operativo. Ni clientes, ni empresa, ni
+    // facturación, ni estadísticas, ni empleados, ni combustible aparte.
     '/',
     '/avisos',
-    '/incid-clientes',
     '/tareas-ruta',
     '/mapa-reparto',
     '/hoja-ruta',
-    '/hoja-pedidos',
     '/cuadrante',
-    '/albaranes',
-    '/incidencias',
-    '/incid-vehiculo',
-    '/vehiculos',
+    '/incidencias',           // incidencias unificadas (vehículo + combustible + producto)
     '/calendario',
     '/control-horario',
-    '/comunicacion',
+    '/comunicacion',          // WhatsApp a la empresa
     '/notificaciones',
-    '/documentos',
+    '/documentos',            // ver su carpeta + tablón + subir al buzón
     '/perfil',
     '/configuracion',
-    '/combustible',
-    '/estadisticas',
-    '/asistente',
   ],
   cliente: [
+    // El cliente SOLO ve lo suyo.
     '/',
-    '/productos',
-    '/pedidos',
-    '/facturacion',
-    '/empresa',
-    '/mapa-reparto',
-    '/incidencias',
-    '/comunicacion',
-    '/email',
+    '/pedidos',               // crear nuevos pedidos y ver los suyos
+    '/facturacion',           // sus facturas
+    '/mapa-reparto',          // dónde viene su pedido + ETA
+    '/incidencias',           // reportar producto defectuoso
+    '/comunicacion',          // WhatsApp a la empresa
     '/notificaciones',
+    '/documentos',            // sus facturas + comunicados
     '/perfil',
     '/configuracion',
   ],
@@ -154,48 +147,36 @@ export const SIDEBAR_ITEMS: SidebarItem[] = [
   { path: '/sugerencias',    label: 'Sugerencias',         icon: 'ri-lightbulb-line',         section: 'APP',                 roles: ['empresa'] },
   { path: '/legales',        label: 'Privacidad y Términos', icon: 'ri-shield-check-line',    section: 'APP',                 roles: ['empresa'] },
 
-  // ── EMPLEADO: herramientas operativas ────────────────────────────
-  { path: '/',               label: 'Inicio',              icon: 'ri-home-5-line',            section: 'INICIO',              roles: ['empleado'] },
+  // ── EMPLEADO: solo lo operativo ──────────────────────────────────
+  { path: '/',                label: 'Inicio',             icon: 'ri-home-5-line',         section: 'INICIO',          roles: ['empleado'] },
 
-  { path: '/mapa-reparto',   label: 'Rutas y Localización', icon: 'ri-route-line',             section: 'OPERACIONES',         roles: ['empleado'] },
-  { path: '/hoja-ruta',      label: 'Hoja de Ruta',        icon: 'ri-route-line',             section: 'OPERACIONES',         roles: ['empleado'] },
-  { path: '/hoja-pedidos',   label: 'Hoja de Pedidos',     icon: 'ri-file-list-3-line',       section: 'OPERACIONES',         roles: ['empleado'] },
-  { path: '/cuadrante',      label: 'Cuadrante',           icon: 'ri-calendar-check-line',    section: 'OPERACIONES',         roles: ['empleado'] },
-  { path: '/tareas-ruta',    label: 'Mis Tareas',          icon: 'ri-task-line',              section: 'OPERACIONES',         roles: ['empleado'] },
+  { path: '/mapa-reparto',    label: 'Mi Ruta',            icon: 'ri-route-line',          section: 'OPERACIONES',     roles: ['empleado'] },
+  { path: '/hoja-ruta',       label: 'Hoja de Ruta',       icon: 'ri-file-list-3-line',    section: 'OPERACIONES',     roles: ['empleado'] },
+  { path: '/cuadrante',       label: 'Mi Cuadrante',       icon: 'ri-calendar-check-line', section: 'OPERACIONES',     roles: ['empleado'] },
+  { path: '/tareas-ruta',     label: 'Mis Tareas',         icon: 'ri-task-line',           section: 'OPERACIONES',     roles: ['empleado'] },
 
-  { path: '/albaranes',      label: 'Albaranes',           icon: 'ri-file-paper-2-line',      section: 'GESTIÓN',             roles: ['empleado'] },
-  { path: '/incidencias',    label: 'Incidencias',         icon: 'ri-error-warning-line',     section: 'GESTIÓN',             roles: ['empleado'] },
-  { path: '/incid-vehiculo', label: 'Incid. Vehículo',     icon: 'ri-car-line',               section: 'GESTIÓN',             roles: ['empleado'] },
-  { path: '/incid-clientes', label: 'Incid. Clientes',     icon: 'ri-user-voice-line',        section: 'GESTIÓN',             roles: ['empleado'] },
-  { path: '/vehiculos',      label: 'Vehículos',           icon: 'ri-truck-line',             section: 'GESTIÓN',             roles: ['empleado'] },
+  { path: '/incidencias',     label: 'Reportar incidencia', icon: 'ri-error-warning-line', section: 'GESTIÓN',         roles: ['empleado'] },
 
-  { path: '/calendario',     label: 'Calendario',          icon: 'ri-calendar-line',          section: 'PERSONAL',            roles: ['empleado'] },
-  { path: '/control-horario', label: 'Control Horario',    icon: 'ri-time-line',              section: 'PERSONAL',            roles: ['empleado'] },
-  { path: '/documentos',     label: 'Documentos',          icon: 'ri-folder-3-line',          section: 'PERSONAL',            roles: ['empleado'] },
+  { path: '/calendario',      label: 'Calendario',          icon: 'ri-calendar-line',       section: 'PERSONAL',       roles: ['empleado'] },
+  { path: '/control-horario', label: 'Control Horario',     icon: 'ri-time-line',           section: 'PERSONAL',       roles: ['empleado'] },
+  { path: '/documentos',      label: 'Documentos',          icon: 'ri-folder-3-line',       section: 'PERSONAL',       roles: ['empleado'] },
 
-  { path: '/combustible',    label: 'Combustible',         icon: 'ri-gas-station-line',       section: 'EMPRESA',             roles: ['empleado'], premium: true },
-  { path: '/estadisticas',   label: 'Estadísticas',        icon: 'ri-bar-chart-box-line',     section: 'EMPRESA',             roles: ['empleado'], premium: true },
-  { path: '/asistente',      label: 'Asistente IA',        icon: 'ri-sparkling-line',         section: 'EMPRESA',             roles: ['empleado'], premium: true },
+  { path: '/comunicacion',    label: 'Contactar',           icon: 'ri-whatsapp-line',       section: 'COMUNICACIÓN',   roles: ['empleado'] },
+  { path: '/avisos',          label: 'Avisos',              icon: 'ri-megaphone-line',      section: 'COMUNICACIÓN',   roles: ['empleado'] },
+  { path: '/notificaciones',  label: 'Notificaciones',      icon: 'ri-notification-3-line', section: 'COMUNICACIÓN',   roles: ['empleado'] },
 
-  { path: '/comunicacion',   label: 'Contactar',           icon: 'ri-whatsapp-line',          section: 'COMUNICACIÓN',        roles: ['empleado'] },
-  { path: '/avisos',         label: 'Avisos',              icon: 'ri-megaphone-line',         section: 'COMUNICACIÓN',        roles: ['empleado'] },
-  { path: '/notificaciones', label: 'Notificaciones',      icon: 'ri-notification-3-line',    section: 'COMUNICACIÓN',        roles: ['empleado'] },
+  // ── CLIENTE: solo sus cosas ──────────────────────────────────────
+  { path: '/',                label: 'Inicio',              icon: 'ri-home-5-line',         section: 'INICIO',          roles: ['cliente'] },
 
-  // ── CLIENTE: vista del cliente ───────────────────────────────────
-  { path: '/',               label: 'Inicio',              icon: 'ri-home-5-line',            section: 'INICIO',              roles: ['cliente'] },
+  { path: '/pedidos',         label: 'Mis Pedidos',         icon: 'ri-shopping-cart-2-line', section: 'MIS PEDIDOS',    roles: ['cliente'] },
+  { path: '/facturacion',     label: 'Mis Facturas',        icon: 'ri-bill-line',           section: 'MIS PEDIDOS',    roles: ['cliente'] },
+  { path: '/documentos',      label: 'Documentos',          icon: 'ri-folder-3-line',       section: 'MIS PEDIDOS',    roles: ['cliente'] },
 
-  { path: '/productos',      label: 'Productos',           icon: 'ri-box-3-line',             section: 'MIS PEDIDOS',         roles: ['cliente'] },
-  { path: '/pedidos',        label: 'Mis Pedidos',         icon: 'ri-shopping-cart-2-line',   section: 'MIS PEDIDOS',         roles: ['cliente'] },
-  { path: '/facturacion',    label: 'Facturas',             icon: 'ri-bill-line',              section: 'MIS PEDIDOS',         roles: ['cliente'] },
+  { path: '/mapa-reparto',    label: 'Mi Entrega',          icon: 'ri-route-line',          section: 'EMPRESA',         roles: ['cliente'] },
+  { path: '/incidencias',     label: 'Reportar incidencia', icon: 'ri-error-warning-line',  section: 'SOPORTE',         roles: ['cliente'] },
 
-  { path: '/empresa',        label: 'Mi Proveedor',        icon: 'ri-building-2-line',        section: 'EMPRESA',             roles: ['cliente'] },
-  { path: '/mapa-reparto',   label: 'Rutas y Localización', icon: 'ri-route-line',             section: 'EMPRESA',             roles: ['cliente'] },
-
-  { path: '/incidencias',    label: 'Mis Incidencias',     icon: 'ri-error-warning-line',     section: 'SOPORTE',             roles: ['cliente'] },
-
-  { path: '/comunicacion',   label: 'Contactar',           icon: 'ri-whatsapp-line',          section: 'COMUNICACIÓN',        roles: ['cliente'] },
-  { path: '/email',          label: 'Correo',              icon: 'ri-mail-line',              section: 'COMUNICACIÓN',        roles: ['cliente'] },
-  { path: '/notificaciones', label: 'Notificaciones',      icon: 'ri-notification-3-line',    section: 'COMUNICACIÓN',        roles: ['cliente'] },
+  { path: '/comunicacion',    label: 'Contactar',           icon: 'ri-whatsapp-line',       section: 'COMUNICACIÓN',   roles: ['cliente'] },
+  { path: '/notificaciones',  label: 'Notificaciones',      icon: 'ri-notification-3-line', section: 'COMUNICACIÓN',   roles: ['cliente'] },
 ];
 
 // Agrupa los items del sidebar por sección, filtrando por rol

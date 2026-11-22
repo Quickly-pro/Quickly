@@ -324,26 +324,37 @@
 }
 
 /* ── Futuristic inputs & selects ── */
-.dark input[type="text"],
-.dark input[type="search"],
-.dark input[type="email"],
-.dark input[type="number"],
-.dark input[type="date"],
-.dark input[type="time"],
-.dark input[type="password"],
+/* Cualquier input nativo en dark mode: fondo oscuro translúcido y texto CLARO.
+   Antes faltaban type="tel", "url", "datetime-local", "month" y los inputs
+   sin type (que caen por defecto en "text" pero el selector específico no los
+   cubría en algunos casos). También blindamos cualquier input que esté en un
+   contenedor con fondo claro forzado, para que el texto nunca sea blanco
+   sobre blanco al escribir. */
+.dark input,
 .dark textarea,
 .dark select {
   background-color: rgba(8, 14, 36, 0.92) !important;
   border-color: rgba(249, 115, 22, 0.18) !important;
   color: rgb(226 232 240) !important;
+  caret-color: rgb(249, 115, 22) !important;
 }
 .dark input::placeholder,
 .dark textarea::placeholder {
-  color: rgba(148, 163, 184, 0.45) !important;
+  color: rgba(148, 163, 184, 0.55) !important;
 }
 .dark select option {
   background-color: rgba(8, 14, 36, 1);
   color: rgb(226 232 240);
+}
+/* También garantizamos texto oscuro + fondo claro en modo claro, para que
+   los inputs dentro de popovers oscuros no hereden letras blancas. */
+input, textarea, select {
+  color: inherit;
+}
+
+/* ── Filtro luz azul (cuida la vista) ── */
+html.blue-light-filter {
+  filter: sepia(0.25) hue-rotate(-18deg) saturate(0.9) brightness(0.98);
 }
 
 /* ── Card glass effect for page panels ── */

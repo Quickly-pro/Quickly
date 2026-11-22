@@ -165,8 +165,8 @@ export default function Avisos() {
               : noticeReads.length;
             const pending = !isMine(n) && !read;
             return (
-              <div key={n.id} className={`${CARD} overflow-hidden flex ${pending ? 'ring-1 ring-orange-300 dark:ring-orange-700/50' : ''}`}>
-                <div className={`w-1.5 flex-shrink-0 ${meta.bar}`} />
+              <div key={n.id} className={`${CARD} overflow-hidden flex border-2 ${meta.card} ${pending && n.priority === 'urgente' ? meta.pulse || '' : ''} ${pending ? 'ring-1 ring-orange-300 dark:ring-orange-700/50' : ''}`}>
+                <div className={`w-2 flex-shrink-0 ${meta.bar}`} />
                 <div className="flex-1 p-4 min-w-0">
                   <div className="flex flex-wrap items-center gap-2 mb-1.5">
                     <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-medium border ${meta.badge}`}>

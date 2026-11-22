@@ -523,8 +523,14 @@ export default function Empleados() {
                 <button onClick={(e) => { e.stopPropagation(); setShowVideoFor(emp.name); }} className="flex-1 py-1.5 bg-gray-100 dark:bg-slate-800 text-gray-600 dark:text-slate-300 rounded-lg text-xs font-medium hover:bg-gray-200 dark:hover:bg-slate-700 flex items-center justify-center gap-1.5">
                   <i className="ri-video-line text-xs" /> Video
                 </button>
-                <button onClick={(e) => { e.stopPropagation(); setShowChatFor(emp.name); }} className="flex-1 py-1.5 bg-orange-500 text-white rounded-lg text-xs font-medium hover:bg-orange-600 flex items-center justify-center gap-1.5">
-                  <i className="ri-chat-1-line text-xs" /> Chat
+                <a
+                  href={emp.phone ? `https://wa.me/${(emp.phone || '').replace(/[^\d]/g, '')}` : '#'}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  onClick={(e) => { e.stopPropagation(); if (!emp.phone) e.preventDefault(); }}
+                  className={`flex-1 py-1.5 text-white rounded-lg text-xs font-medium flex items-center justify-center gap-1.5 ${emp.phone ? 'bg-green-500 hover:bg-green-600' : 'bg-gray-300 pointer-events-none'}`}
+                >
+                  <i className="ri-whatsapp-line text-xs" /> WhatsApp
                 </button>
                 {confirmDeleteEmpId === emp.id ? (
                   <div className="flex items-center gap-1 bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800/40 rounded-lg px-2">
@@ -1016,9 +1022,15 @@ export default function Empleados() {
               <a href={`tel:${selectedEmployee.phone}`} className="flex-1 py-2.5 bg-orange-500 text-white rounded-lg text-sm font-medium hover:bg-orange-600 flex items-center justify-center gap-2">
                 <div className="w-4 h-4 flex items-center justify-center"><i className="ri-phone-line" /></div>Llamar
               </a>
-              <button onClick={() => { setShowEmployeeDetail(false); setShowChatFor(selectedEmployee.name); }} className="flex-1 py-2.5 bg-gray-100 dark:bg-slate-800 text-gray-700 dark:text-slate-300 rounded-lg text-sm font-medium hover:bg-gray-200 dark:hover:bg-slate-700 flex items-center justify-center gap-2">
-                <div className="w-4 h-4 flex items-center justify-center"><i className="ri-chat-1-line" /></div>Chat
-              </button>
+              <a
+                href={selectedEmployee.phone ? `https://wa.me/${(selectedEmployee.phone || '').replace(/[^\d]/g, '')}` : '#'}
+                target="_blank"
+                rel="noopener noreferrer"
+                onClick={(e) => { if (!selectedEmployee.phone) e.preventDefault(); }}
+                className={`flex-1 py-2.5 text-white rounded-lg text-sm font-medium flex items-center justify-center gap-2 ${selectedEmployee.phone ? 'bg-green-500 hover:bg-green-600' : 'bg-gray-300 pointer-events-none'}`}
+              >
+                <i className="ri-whatsapp-line" /> WhatsApp
+              </a>
             </div>
           </div>
         )}

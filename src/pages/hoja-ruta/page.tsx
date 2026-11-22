@@ -197,15 +197,18 @@ export default function HojaRuta() {
             {visibleRows.map((row, idx) => (
               <div key={row.id} className={`flex border-b border-gray-100 dark:border-slate-800 ${rowBg(idx)}`}>
                 <div className="w-10 min-h-10 bg-gray-50 dark:bg-slate-800/30 border-r border-gray-200 dark:border-slate-700 flex items-center justify-center text-xs text-gray-400 dark:text-slate-500 flex-shrink-0">{idx + 1}</div>
+                {/* Hoja de Ruta = SOLO LECTURA para el empleado.
+                    precio / total / estado / iva se rellenan en Hoja de Pedidos (comercial).
+                    Aquí solo se muestran. */}
                 {renderCell(row, 'client', false)}
                 {renderCell(row, 'address', false)}
                 {renderCell(row, 'product', false)}
                 <div className="w-32 min-h-10 border-r border-gray-100 dark:border-slate-800 flex items-center px-3 text-xs text-gray-600 dark:text-slate-300 flex-shrink-0"><span>{row.quantity || ''}</span></div>
-                {renderCell(row, 'price', true)}
-                {renderCell(row, 'total', true)}
-                {renderCell(row, 'status', true)}
+                {renderCell(row, 'price', false)}
+                {renderCell(row, 'total', false)}
+                {renderCell(row, 'status', false)}
                 {renderCell(row, 'date', false)}
-                {renderCell(row, 'iva', true)}
+                {renderCell(row, 'iva', false)}
                 {/* Nota del comercial — ocupa todo el espacio restante */}
                 <div
                   className={`flex-1 min-w-[180px] min-h-10 flex items-center px-3 text-xs ${

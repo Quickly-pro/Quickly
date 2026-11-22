@@ -250,10 +250,16 @@ export default function IncidClientes() {
         </div>
       )}
 
-      {/* Modal nueva incidencia */}
+      {/* Modal nueva incidencia — centrado y cierra al clic fuera */}
       {showNew && (
-        <div className="fixed inset-0 z-50 bg-black/50 backdrop-blur-sm flex items-start sm:items-center justify-center p-4 overflow-y-auto">
-          <div className={`${CARD} w-full max-w-lg my-8 p-5 space-y-3`}>
+        <div
+          className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto"
+          onClick={() => setShowNew(false)}
+        >
+          <div
+            className={`${CARD} w-full max-w-lg p-5 space-y-3 max-h-[90vh] overflow-y-auto`}
+            onClick={(e) => e.stopPropagation()}
+          >
             <div className="flex items-center justify-between">
               <h3 className="text-lg font-bold text-gray-800 dark:text-slate-100">Nueva incidencia de cliente</h3>
               <button onClick={() => setShowNew(false)} className="w-8 h-8 flex items-center justify-center text-gray-400 hover:text-gray-600 dark:hover:text-slate-200">
