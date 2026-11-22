@@ -531,7 +531,7 @@ export default function Empleados() {
                   className={`flex-1 py-1.5 text-white rounded-lg text-xs font-medium flex items-center justify-center gap-1.5 ${emp.phone ? 'bg-green-500 hover:bg-green-600' : 'bg-gray-300 pointer-events-none'}`}
                 >
                   <i className="ri-whatsapp-line text-xs" /> WhatsApp
-                </button>
+                </a>
                 {confirmDeleteEmpId === emp.id ? (
                   <div className="flex items-center gap-1 bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800/40 rounded-lg px-2">
                     <span className="text-[10px] text-red-600 dark:text-red-400 font-medium whitespace-nowrap">¿Eliminar?</span>
