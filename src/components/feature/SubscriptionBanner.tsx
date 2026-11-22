@@ -8,11 +8,12 @@ interface SubscriptionBannerProps {
 
 export default function SubscriptionBanner({ variant = 'compact' }: SubscriptionBannerProps) {
   const { subscription, loading, isPremium, isTrial, trialDaysLeft, isSharedFromCompany } = usePremium();
-  const { isCliente } = useRole();
+  const { isCliente, isEmpleado } = useRole();
 
   if (loading) return null;
-  // Los clientes NO ven ni usan Premium (es cosa de empresas/empleados).
-  if (isCliente) return null;
+  // Premium es EXCLUSIVO del dueño de la empresa.
+  // Ni clientes ni empleados ven banners de prueba/pago.
+  if (isCliente || isEmpleado) return null;
 
   const periodEnd = subscription?.current_period_end
     ? new Date(subscription.current_period_end).toLocaleDateString('es-ES', { day: 'numeric', month: 'long' })

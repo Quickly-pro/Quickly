@@ -83,10 +83,10 @@ export default function ControlHorario() {
   });
 
   const totalToday = entries
-    .filter((e) => e.date === new Date().toISOString().split('T')[0])
+    .filter((e) => e.date === new Date().toLocaleDateString('en-CA'))
     .reduce((s, e) => s + (e.total_hours || 0), 0);
 
-  const activeNow = entries.filter((e) => e.date === new Date().toISOString().split('T')[0] && e.check_in && !e.check_out).length;
+  const activeNow = entries.filter((e) => e.date === new Date().toLocaleDateString('en-CA') && e.check_in && !e.check_out).length;
 
   const handleCreate = async () => {
     if (!form.employee || !form.date || !form.check_in) return;
@@ -136,7 +136,7 @@ export default function ControlHorario() {
 
       {/* En vivo: empleados fichados sin salida con cronómetro corriendo */}
       {(() => {
-        const today = new Date().toISOString().split('T')[0];
+        const today = new Date().toLocaleDateString('en-CA');
         const activos = entries.filter(e => e.date === today && e.check_in && !e.check_out);
         if (activos.length === 0) return null;
         return (
@@ -171,7 +171,7 @@ export default function ControlHorario() {
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
         <div className="bg-white dark:bg-slate-900 rounded-xl border border-gray-100 dark:border-slate-700 p-4">
           <p className="text-xs text-gray-400 dark:text-slate-500 uppercase tracking-wide">Fichajes Hoy</p>
-          <p className="text-2xl font-bold text-gray-800 dark:text-slate-100 mt-1">{entries.filter((e) => e.date === new Date().toISOString().split('T')[0]).length}</p>
+          <p className="text-2xl font-bold text-gray-800 dark:text-slate-100 mt-1">{entries.filter((e) => e.date === new Date().toLocaleDateString('en-CA')).length}</p>
         </div>
         <div className="bg-white dark:bg-slate-900 rounded-xl border border-gray-100 dark:border-slate-700 p-4">
           <p className="text-xs text-gray-400 dark:text-slate-500 uppercase tracking-wide">En Turno Ahora</p>

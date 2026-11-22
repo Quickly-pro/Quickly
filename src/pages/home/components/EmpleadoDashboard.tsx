@@ -22,7 +22,11 @@ export default function EmpleadoDashboard() {
   // Shift swaps state
   const [pendingSwaps, setPendingSwaps] = useState<any[]>([]);
 
-  const today = new Date().toISOString().split('T')[0];
+  // IMPORTANTE: usar fecha LOCAL, no UTC. toISOString() devuelve UTC
+  // y en zonas horarias con offset+ (España) a las 00:30 del día nuevo
+  // aún daba el día anterior → el botón de fichar no se renovaba.
+  // `en-CA` siempre formatea "YYYY-MM-DD".
+  const today = new Date().toLocaleDateString('en-CA');
 
   const fetchDashboard = useCallback(async () => {
     setLoading(true);

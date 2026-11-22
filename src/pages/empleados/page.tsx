@@ -92,7 +92,7 @@ export default function Empleados() {
   const [useDropdown, setUseDropdown] = useState(true);
   const [pdfFilterEmployee, setPdfFilterEmployee] = useState('');
 
-  const today = new Date().toISOString().split('T')[0];
+  const today = new Date().toLocaleDateString('en-CA'); // YYYY-MM-DD en hora LOCAL (no UTC)
   const nowTime = new Date().toTimeString().slice(0, 5);
 
   const fetchData = useCallback(async () => {
