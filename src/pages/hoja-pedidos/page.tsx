@@ -8,6 +8,12 @@ interface OrderItem {
   product: string;
   quantity: string;
   position: number;
+  // Campos que se rellenan desde Hoja de Pedidos y aparecen en Hoja de Ruta.
+  // Se guardan en la tabla `route_sheet_extras` enlazada por item_id.
+  price?: string;
+  total?: string;
+  status?: string;
+  iva?: string;
 }
 
 interface OrderRow {
@@ -36,7 +42,7 @@ export default function HojaPedidos() {
   const [loading, setLoading] = useState(true);
 
   const [editingField, setEditingField] = useState<{ rowId: number; field: 'employee' | 'address' | 'date' | 'turno' | 'phone' } | null>(null);
-  const [editingItem, setEditingItem] = useState<{ itemId: number; field: 'product' | 'quantity' } | null>(null);
+  const [editingItem, setEditingItem] = useState<{ itemId: number; field: 'product' | 'quantity' | 'price' | 'total' | 'status' | 'iva' } | null>(null);
   const [editValue, setEditValue] = useState('');
 
   // Note popover
@@ -54,10 +60,11 @@ export default function HojaPedidos() {
   const [newOrderError, setNewOrderError] = useState('');
 
   const fetchAll = useCallback(async () => {
-    const [{ data: rowsData, error: rowsError }, { data: itemsData }, { data: notesData }] = await Promise.all([
+    const [{ data: rowsData, error: rowsError }, { data: itemsData }, { data: notesData }, { data: extrasData }] = await Promise.all([
       supabase.from('order_sheet_rows').select('*').order('turno').order('id'),
       supabase.from('order_sheet_items').select('*').order('position'),
       supabase.from('order_sheet_notes').select('row_id, note'),
+      supabase.from('route_sheet_extras').select('item_id, price, total, status, iva'),
     ]);
 
     if (rowsError) {
@@ -66,11 +73,26 @@ export default function HojaPedidos() {
       return;
     }
 
+    const extrasByItem = new Map<number, any>();
+    (extrasData || []).forEach((e: any) => extrasByItem.set(e.item_id, e));
+
     let mapped: OrderRow[] = (rowsData || []).map((r: any) => ({
       id: r.id, employee: r.employee || '', address: r.address || '', phone: r.phone || '', date: r.date || '',
       turno: r.turno || 1,
       verification: r.verification || null,
-      items: (itemsData || []).filter((it: any) => it.row_id === r.id).map((it: any) => ({ id: it.id, product: it.product || '', quantity: it.quantity || '', position: it.position })),
+      items: (itemsData || []).filter((it: any) => it.row_id === r.id).map((it: any) => {
+        const ex = extrasByItem.get(it.id) || {};
+        return {
+          id: it.id,
+          product: it.product || '',
+          quantity: it.quantity || '',
+          position: it.position,
+          price:  ex.price != null  ? String(ex.price)  : '',
+          total:  ex.total != null  ? String(ex.total)  : '',
+          status: ex.status || '',
+          iva:    ex.iva || '',
+        };
+      }),
     }));
 
     if (mapped.length === 0) {
@@ -130,19 +152,36 @@ export default function HojaPedidos() {
   };
 
   // ── Edición de líneas de producto ──────────────────────────────────────
-  const openItemEdit = (item: OrderItem, field: 'product' | 'quantity') => {
+  const openItemEdit = (item: OrderItem, field: 'product' | 'quantity' | 'price' | 'total' | 'status' | 'iva') => {
     if (!isEmpresa) return;
     setEditingItem({ itemId: item.id, field });
-    setEditValue(item[field]);
+    setEditValue((item as any)[field] || '');
   };
 
   const saveItemEdit = async () => {
     if (!editingItem) return;
     const { itemId, field } = editingItem;
-    setRows(prev => prev.map(r => ({ ...r, items: r.items.map(it => it.id === itemId ? { ...it, [field]: editValue } : it) })));
+    const value = editValue;
+    setRows(prev => prev.map(r => ({ ...r, items: r.items.map(it => it.id === itemId ? { ...it, [field]: value } : it) })));
     setEditingItem(null);
-    const { error } = await supabase.from('order_sheet_items').update({ [field]: editValue }).eq('id', itemId);
-    if (error) console.error('Error al guardar la línea de producto', error);
+
+    // product/quantity viven en order_sheet_items; los otros 4 en route_sheet_extras
+    if (field === 'product' || field === 'quantity') {
+      const { error } = await supabase.from('order_sheet_items').update({ [field]: value }).eq('id', itemId);
+      if (error) console.error('Error al guardar la línea', error);
+    } else {
+      // upsert en route_sheet_extras — así aparece automáticamente en Hoja de Ruta
+      const payload: any = { item_id: itemId };
+      if (field === 'price' || field === 'total') {
+        payload[field] = value === '' ? null : Number(value);
+      } else {
+        payload[field] = value || null;
+      }
+      const { error } = await supabase
+        .from('route_sheet_extras')
+        .upsert(payload, { onConflict: 'item_id' });
+      if (error) console.error('Error al guardar precio/total/estado/IVA', error);
+    }
   };
 
   const handleKeyDown = (e: React.KeyboardEvent, save: () => void, cancel: () => void) => {
@@ -428,18 +467,47 @@ export default function HojaPedidos() {
                             </span>
                           )}
                         </div>
-                        <div className="w-24 flex-shrink-0">
+                        <div className="w-16 flex-shrink-0">
                           {editingItem?.itemId === item.id && editingItem.field === 'quantity' ? (
                             <input autoFocus value={editValue} onChange={e => setEditValue(e.target.value)} onBlur={saveItemEdit}
                               onKeyDown={e => handleKeyDown(e, saveItemEdit, () => setEditingItem(null))}
                               placeholder="Cant."
                               className="w-full px-2 py-1 text-sm bg-white dark:bg-slate-800 border border-orange-300 rounded outline-none" />
                           ) : (
-                            <span onClick={() => openItemEdit(item, 'quantity')} className={`text-sm text-gray-600 dark:text-slate-300 ${isEmpresa ? 'cursor-text hover:underline decoration-dotted' : ''}`}>
-                              {item.quantity || (isEmpresa ? 'Cant....' : '—')}
+                            <span onDoubleClick={() => openItemEdit(item, 'quantity')} onClick={() => openItemEdit(item, 'quantity')} className={`text-sm text-gray-600 dark:text-slate-300 ${isEmpresa ? 'cursor-text hover:underline decoration-dotted' : ''}`}>
+                              {item.quantity || (isEmpresa ? 'Cant.' : '—')}
                             </span>
                           )}
                         </div>
+                        {/* ── 4 campos extra que aparecen en Hoja de Ruta ── */}
+                        {(['price', 'total', 'status', 'iva'] as const).map((f) => {
+                          const labels: Record<string, string> = { price: '€', total: 'Total', status: 'Est.', iva: 'IVA' };
+                          const placeholders: Record<string, string> = {
+                            price: '€', total: 'Tot', status: '✓', iva: '21%',
+                          };
+                          const widths: Record<string, string> = { price: 'w-16', total: 'w-20', status: 'w-20', iva: 'w-14' };
+                          const isEdit = editingItem?.itemId === item.id && editingItem.field === f;
+                          const value = (item as any)[f] || '';
+                          const typeAttr = (f === 'price' || f === 'total') ? 'number' : 'text';
+                          return (
+                            <div key={f} className={`${widths[f]} flex-shrink-0 text-center`}>
+                              {isEdit ? (
+                                <input autoFocus type={typeAttr} step="0.01" value={editValue} onChange={e => setEditValue(e.target.value)} onBlur={saveItemEdit}
+                                  onKeyDown={e => handleKeyDown(e, saveItemEdit, () => setEditingItem(null))}
+                                  placeholder={labels[f]}
+                                  className="w-full px-1.5 py-1 text-xs bg-white dark:bg-slate-800 border border-orange-300 rounded outline-none text-center" />
+                              ) : (
+                                <span
+                                  onDoubleClick={() => openItemEdit(item, f)}
+                                  title={`${labels[f]} — doble clic para editar`}
+                                  className={`text-xs block truncate px-1 py-0.5 rounded ${value ? 'bg-gray-100 dark:bg-slate-800 text-gray-700 dark:text-slate-200' : 'text-gray-300 dark:text-slate-600'} ${isEmpresa ? 'cursor-text hover:bg-orange-50 dark:hover:bg-orange-900/20' : ''}`}
+                                >
+                                  {value || placeholders[f]}
+                                </span>
+                              )}
+                            </div>
+                          );
+                        })}
                         {isEmpresa && (
                           <button onClick={() => removeItemLine(row.id, item.id)} className="w-6 h-6 flex items-center justify-center text-gray-300 dark:text-slate-600 hover:text-red-500 opacity-0 group-hover:opacity-100 transition-opacity flex-shrink-0">
                             <i className="ri-close-line text-sm" />
