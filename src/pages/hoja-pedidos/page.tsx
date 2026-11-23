@@ -162,25 +162,56 @@ export default function HojaPedidos() {
     if (!editingItem) return;
     const { itemId, field } = editingItem;
     const value = editValue;
-    setRows(prev => prev.map(r => ({ ...r, items: r.items.map(it => it.id === itemId ? { ...it, [field]: value } : it) })));
+
+    // Actualizar estado local optimista
+    setRows(prev => prev.map(r => ({
+      ...r,
+      items: r.items.map(it => {
+        if (it.id !== itemId) return it;
+        const updated: any = { ...it, [field]: value };
+        // Si cambia cantidad o precio → total se recalcula automáticamente
+        if (field === 'quantity' || field === 'price') {
+          const q = parseFloat(field === 'quantity' ? value : (it.quantity || '0')) || 0;
+          const p = parseFloat(field === 'price'    ? value : (it.price    || '0')) || 0;
+          updated.total = q > 0 && p > 0 ? (q * p).toFixed(2) : '';
+        }
+        return updated;
+      })
+    })));
     setEditingItem(null);
 
-    // product/quantity viven en order_sheet_items; los otros 4 en route_sheet_extras
-    if (field === 'product' || field === 'quantity') {
-      const { error } = await supabase.from('order_sheet_items').update({ [field]: value }).eq('id', itemId);
-      if (error) console.error('Error al guardar la línea', error);
+    if (field === 'product') {
+      const { error } = await supabase.from('order_sheet_items').update({ product: value }).eq('id', itemId);
+      if (error) console.error('Error al guardar producto', error);
+    } else if (field === 'quantity') {
+      // 1) Guarda la cantidad en order_sheet_items
+      const { error } = await supabase.from('order_sheet_items').update({ quantity: value }).eq('id', itemId);
+      if (error) console.error('Error al guardar cantidad', error);
+      // 2) Recalcula total en route_sheet_extras (cantidad × precio actual)
+      const current = rows.flatMap(r => r.items).find(i => i.id === itemId);
+      const p = parseFloat(current?.price || '0') || 0;
+      const q = parseFloat(value) || 0;
+      const tot = q > 0 && p > 0 ? Number((q * p).toFixed(2)) : null;
+      if (tot !== null) {
+        await supabase.from('route_sheet_extras').upsert({ item_id: itemId, total: tot }, { onConflict: 'item_id' });
+      }
     } else {
-      // upsert en route_sheet_extras — así aparece automáticamente en Hoja de Ruta
+      // price / status / iva en route_sheet_extras
       const payload: any = { item_id: itemId };
-      if (field === 'price' || field === 'total') {
-        payload[field] = value === '' ? null : Number(value);
+      if (field === 'price') {
+        const p = value === '' ? null : Number(value);
+        payload.price = p;
+        // recalcular total automático
+        const current = rows.flatMap(r => r.items).find(i => i.id === itemId);
+        const q = parseFloat(current?.quantity || '0') || 0;
+        payload.total = p != null && q > 0 ? Number((q * p).toFixed(2)) : null;
       } else {
         payload[field] = value || null;
       }
       const { error } = await supabase
         .from('route_sheet_extras')
         .upsert(payload, { onConflict: 'item_id' });
-      if (error) console.error('Error al guardar precio/total/estado/IVA', error);
+      if (error) console.error('Error al guardar precio/estado/IVA', error);
     }
   };
 
@@ -479,16 +510,14 @@ export default function HojaPedidos() {
                             </span>
                           )}
                         </div>
-                        {/* ── 4 campos extra que aparecen en Hoja de Ruta ── */}
-                        {(['price', 'total', 'status', 'iva'] as const).map((f) => {
-                          const labels: Record<string, string> = { price: '€', total: 'Total', status: 'Est.', iva: 'IVA' };
-                          const placeholders: Record<string, string> = {
-                            price: '€', total: 'Tot', status: '✓', iva: '21%',
-                          };
-                          const widths: Record<string, string> = { price: 'w-16', total: 'w-20', status: 'w-20', iva: 'w-14' };
+                        {/* ── 3 campos editables + Total calculado automáticamente ── */}
+                        {(['price', 'status', 'iva'] as const).map((f) => {
+                          const labels: Record<string, string> = { price: '€/ud', status: 'Est.', iva: 'IVA' };
+                          const placeholders: Record<string, string> = { price: '€/ud', status: '✓', iva: '21%' };
+                          const widths: Record<string, string> = { price: 'w-16', status: 'w-20', iva: 'w-14' };
                           const isEdit = editingItem?.itemId === item.id && editingItem.field === f;
                           const value = (item as any)[f] || '';
-                          const typeAttr = (f === 'price' || f === 'total') ? 'number' : 'text';
+                          const typeAttr = (f === 'price') ? 'number' : 'text';
                           return (
                             <div key={f} className={`${widths[f]} flex-shrink-0 text-center`}>
                               {isEdit ? (
@@ -508,6 +537,13 @@ export default function HojaPedidos() {
                             </div>
                           );
                         })}
+
+                        {/* Total CALCULADO (cantidad × precio) — no editable */}
+                        <div className="w-20 flex-shrink-0 text-center" title="Total = cantidad × precio (automático)">
+                          <span className={`text-xs block truncate px-1 py-0.5 rounded font-semibold ${item.total ? 'bg-emerald-50 dark:bg-emerald-900/20 text-emerald-700 dark:text-emerald-300' : 'text-gray-300 dark:text-slate-600'}`}>
+                            {item.total ? `${item.total} €` : 'Total'}
+                          </span>
+                        </div>
                         {isEmpresa && (
                           <button onClick={() => removeItemLine(row.id, item.id)} className="w-6 h-6 flex items-center justify-center text-gray-300 dark:text-slate-600 hover:text-red-500 opacity-0 group-hover:opacity-100 transition-opacity flex-shrink-0">
                             <i className="ri-close-line text-sm" />
