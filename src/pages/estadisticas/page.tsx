@@ -1,3 +1,4 @@
+import { formatMoney, getCurrencySymbol } from '@/lib/format';
 import { useState, useEffect, useCallback, useMemo } from 'react';
 import {
   BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, LineChart, Line,
@@ -215,7 +216,7 @@ export default function Estadisticas() {
 
         {/* Summary Cards */}
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
-          <TrendCard label="Ventas Totales" value={`€${totalSales.toLocaleString()}`} trend={pct(totalSales, totalSalesPrev)} trendLabel={`vs ${selectedYear - 1}`} color="#10b981" icon="ri-money-euro-circle-line" sparkData={weeklyFromMonthly} sparkKey="ventas" />
+          <TrendCard label="Ventas Totales" value={`${formatMoney(totalSales, { decimals: 0 })}`} trend={pct(totalSales, totalSalesPrev)} trendLabel={`vs ${selectedYear - 1}`} color="#10b981" icon="ri-money-euro-circle-line" sparkData={weeklyFromMonthly} sparkKey="ventas" />
           <TrendCard label="Combustible" value={`${totalFuel.toLocaleString()}L`} trend={pct(totalFuel, totalFuelPrev)} trendLabel={`vs ${selectedYear - 1}`} color="#3b82f6" icon="ri-gas-station-line" sparkData={current.fuelData} sparkKey="litros" />
           <TrendCard label="Horas Trabajadas" value={`${totalHours}h`} trend={pct(totalHours, hoursByEmployeePrev)} trendLabel={`vs ${selectedYear - 1}`} color="#10b981" icon="ri-time-line" sparkData={hoursByEmployee} sparkKey="horas" />
           <TrendCard label="Clientes" value={String(clients.length)} trend={0} trendLabel="total" color="#8b5cf6" icon="ri-team-line" sparkData={[]} sparkKey="value" />
@@ -234,8 +235,8 @@ export default function Estadisticas() {
               <BarChart data={yoySalesData}>
                 <CartesianGrid strokeDasharray="3 3" stroke="#f3f4f6" />
                 <XAxis dataKey="month" axisLine={false} tickLine={false} tick={{ fontSize: 12 }} />
-                <YAxis axisLine={false} tickLine={false} tick={{ fontSize: 12 }} tickFormatter={(v) => `€${(v / 1000).toFixed(0)}k`} />
-                <Tooltip formatter={(value: number, name: string) => [`€${value.toLocaleString()}`, name === 'actual' ? `${selectedYear}` : `${selectedYear - 1}`]} />
+                <YAxis axisLine={false} tickLine={false} tick={{ fontSize: 12 }} tickFormatter={(v) => `${formatMoney((v / 1000), { decimals: 0 })}k`} />
+                <Tooltip formatter={(value: number, name: string) => [`${formatMoney(value, { decimals: 0 })}`, name === 'actual' ? `${selectedYear}` : `${selectedYear - 1}`]} />
                 <Legend />
                 <Bar dataKey="actual" fill="#f97316" radius={[6, 6, 0, 0]} name={String(selectedYear)} />
                 <Bar dataKey="anterior" fill="#e2e8f0" radius={[6, 6, 0, 0]} name={String(selectedYear - 1)} />
@@ -271,7 +272,7 @@ export default function Estadisticas() {
                   <Tooltip />
                   <Legend />
                   <Area type="monotone" dataKey="litros" stroke="#3b82f6" fill="#3b82f6" fillOpacity={0.1} name="Litros" />
-                  <Area type="monotone" dataKey="costo" stroke="#f97316" fill="#f97316" fillOpacity={0.1} name="Costo (€)" />
+                  <Area type="monotone" dataKey="costo" stroke="#f97316" fill="#f97316" fillOpacity={0.1} name={`Costo (${getCurrencySymbol()})`} />
                 </AreaChart>
               </ResponsiveContainer>
             </div>
@@ -333,9 +334,9 @@ export default function Estadisticas() {
               <ResponsiveContainer width="100%" height="100%">
                 <BarChart data={topClients} layout="vertical">
                   <CartesianGrid strokeDasharray="3 3" stroke="#f3f4f6" horizontal={false} />
-                  <XAxis type="number" axisLine={false} tickLine={false} tick={{ fontSize: 12 }} tickFormatter={(v) => `€${v}`} />
+                  <XAxis type="number" axisLine={false} tickLine={false} tick={{ fontSize: 12 }} tickFormatter={(v) => `${getCurrencySymbol()}${v}`} />
                   <YAxis type="category" dataKey="name" axisLine={false} tickLine={false} tick={{ fontSize: 11 }} width={120} />
-                  <Tooltip formatter={(v: number) => [`€${v.toLocaleString()}`, 'Facturado']} />
+                  <Tooltip formatter={(v: number) => [`${formatMoney(v, { decimals: 0 })}`, 'Facturado']} />
                   <Bar dataKey="ventas" fill="#f97316" radius={[0, 4, 4, 0]} barSize={16} />
                 </BarChart>
               </ResponsiveContainer>
@@ -362,8 +363,8 @@ export default function Estadisticas() {
                 </defs>
                 <CartesianGrid strokeDasharray="3 3" stroke="#f3f4f6" />
                 <XAxis dataKey="semana" axisLine={false} tickLine={false} tick={{ fontSize: 12 }} />
-                <YAxis axisLine={false} tickLine={false} tick={{ fontSize: 12 }} tickFormatter={(v) => `€${v}`} />
-                <Tooltip formatter={(value: number, name: string) => [`€${value.toLocaleString()}`, name === 'ventas' ? 'Actual' : 'Anterior']} />
+                <YAxis axisLine={false} tickLine={false} tick={{ fontSize: 12 }} tickFormatter={(v) => `${getCurrencySymbol()}${v}`} />
+                <Tooltip formatter={(value: number, name: string) => [`${formatMoney(value, { decimals: 0 })}`, name === 'ventas' ? 'Actual' : 'Anterior']} />
                 <Area type="monotone" dataKey="ventas" stroke="#f97316" strokeWidth={3} fill="url(#colorVentas)" name="ventas" />
                 <Area type="monotone" dataKey="anterior" stroke="#cbd5e1" strokeWidth={2} strokeDasharray="6 4" fill="transparent" name="anterior" />
               </AreaChart>

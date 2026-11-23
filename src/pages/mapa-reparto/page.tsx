@@ -891,7 +891,7 @@ export default function MapaReparto() {
           <div className="grid grid-cols-2 gap-3">
             <div>
               <label className="text-sm text-gray-600 dark:text-slate-400 block mb-1">Teléfono (opcional)</label>
-              <input type="tel" placeholder="+34 600 11 22 33" value={newDest.phone} onChange={e => setNewDest({ ...newDest, phone: e.target.value })} className="w-full px-3 py-2 border border-gray-200 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 rounded-lg text-sm outline-none focus:border-orange-300" />
+              <input type="tel" placeholder="+34 / +1 / +44 ..." value={newDest.phone} onChange={e => setNewDest({ ...newDest, phone: e.target.value })} className="w-full px-3 py-2 border border-gray-200 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 rounded-lg text-sm outline-none focus:border-orange-300" />
             </div>
             <div>
               <label className="text-sm text-gray-600 dark:text-slate-400 block mb-1">Notas (opcional)</label>

@@ -1,3 +1,4 @@
+import { formatMoney } from '@/lib/format';
 import { useState, useMemo, useRef, useEffect, useCallback } from 'react';
 import Modal from '@/components/base/Modal';
 import SignaturePad from '@/components/base/SignaturePad';
@@ -994,7 +995,7 @@ function CreateAlbaranModal({
         <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
           <Input label="Cliente *" value={client} onChange={setClient} placeholder="Nombre del cliente" />
           <Input label="Dirección *" value={clientAddress} onChange={setClientAddress} placeholder="Dirección de entrega" />
-          <Input label="Teléfono" value={clientPhone} onChange={setClientPhone} placeholder="+34 ..." />
+          <Input label="Teléfono" value={clientPhone} onChange={setClientPhone} placeholder="+34 / +1 / +44 ..." />
           <Input label="Email" value={clientEmail} onChange={setClientEmail} placeholder="email@cliente.com" />
           <Input label="Fecha emisión" value={date} onChange={setDate} type="date" />
           <Input label="Fecha entrega" value={deliveryDate} onChange={setDeliveryDate} type="date" />

@@ -1,3 +1,4 @@
+import { formatMoney } from '@/lib/format';
 import { useState, useEffect, useCallback, useRef } from 'react';
 import { supabase } from '@/lib/supabase';
 import { useAuth } from '@/context/AuthContext';
@@ -440,14 +441,14 @@ export default function Clientes() {
             </div>
             <div className="bg-white dark:bg-slate-900 rounded-xl border border-gray-100 dark:border-slate-700 p-4">
               <p className="text-xs text-gray-400 dark:text-slate-500 uppercase tracking-wide">Facturación Total</p>
-              <p className="text-2xl font-bold text-orange-600 dark:text-orange-400 mt-1">€{totalRevenue.toLocaleString()}</p>
+              <p className="text-2xl font-bold text-orange-600 dark:text-orange-400 mt-1">{formatMoney(totalRevenue, { decimals: 0 })}</p>
             </div>
           </>
         ) : (
           <>
             <div className="bg-white dark:bg-slate-900 rounded-xl border border-gray-100 dark:border-slate-700 p-4">
               <p className="text-xs text-gray-400 dark:text-slate-500 uppercase tracking-wide">Ticket Medio</p>
-              <p className="text-2xl font-bold text-gray-800 dark:text-slate-100 mt-1">€{(totalClients > 0 ? totalRevenue / totalClients : 0).toFixed(2)}</p>
+              <p className="text-2xl font-bold text-gray-800 dark:text-slate-100 mt-1">{formatMoney((totalClients > 0 ? totalRevenue / totalClients : 0), { decimals: 2 })}</p>
             </div>
             <div className="bg-white dark:bg-slate-900 rounded-xl border border-gray-100 dark:border-slate-700 p-4">
               <p className="text-xs text-gray-400 dark:text-slate-500 uppercase tracking-wide">Retención</p>
@@ -570,7 +571,7 @@ export default function Clientes() {
                 </div>
                 <div>
                   <p className="text-gray-400 dark:text-slate-500">Total gastado</p>
-                  <p className="text-orange-600 dark:text-orange-400 font-medium">€{(client.total_spent ?? 0).toLocaleString()}</p>
+                  <p className="text-orange-600 dark:text-orange-400 font-medium">{formatMoney((client.total_spent ?? 0), { decimals: 0 })}</p>
                 </div>
               </div>
 
@@ -689,7 +690,7 @@ export default function Clientes() {
                 <div className="space-y-3">
                   <div className="flex items-center justify-between p-3 bg-gray-50 dark:bg-slate-800 rounded-lg"><span className="text-sm text-gray-600 dark:text-slate-400">Dirección</span><span className="text-sm text-gray-800 dark:text-slate-200">{selectedClient.address}</span></div>
                   <div className="flex items-center justify-between p-3 bg-gray-50 dark:bg-slate-800 rounded-lg"><span className="text-sm text-gray-600 dark:text-slate-400">Estado</span><span className={`px-2 py-0.5 rounded-full text-xs font-medium ${clientStatuses.find(s => s.value === selectedClient.status)?.color}`}>{clientStatuses.find(s => s.value === selectedClient.status)?.label}</span></div>
-                  <div className="flex items-center justify-between p-3 bg-gray-50 dark:bg-slate-800 rounded-lg"><span className="text-sm text-gray-600 dark:text-slate-400">Total gastado</span><span className="text-sm font-bold text-orange-600 dark:text-orange-400">€{(selectedClient.total_spent ?? 0).toLocaleString()}</span></div>
+                  <div className="flex items-center justify-between p-3 bg-gray-50 dark:bg-slate-800 rounded-lg"><span className="text-sm text-gray-600 dark:text-slate-400">Total gastado</span><span className="text-sm font-bold text-orange-600 dark:text-orange-400">{formatMoney((selectedClient.total_spent ?? 0), { decimals: 0 })}</span></div>
                   <div className="flex items-center justify-between p-3 bg-gray-50 dark:bg-slate-800 rounded-lg"><span className="text-sm text-gray-600 dark:text-slate-400">Último pedido</span><span className="text-sm text-gray-800 dark:text-slate-200">{selectedClient.last_order || '-'}</span></div>
                 </div>
 

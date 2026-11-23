@@ -1,3 +1,4 @@
+import { formatMoney } from '@/lib/format';
 import { useState, useEffect, useCallback, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useRole } from '@/hooks/useRole';
@@ -182,18 +183,19 @@ export default function HojaPedidos() {
 
     if (field === 'product') {
       const { error } = await supabase.from('order_sheet_items').update({ product: value }).eq('id', itemId);
-      if (error) console.error('Error al guardar producto', error);
+      if (error) { console.error('Error al guardar producto', error); alert('No se pudo guardar el producto: ' + error.message); }
     } else if (field === 'quantity') {
       // 1) Guarda la cantidad en order_sheet_items
       const { error } = await supabase.from('order_sheet_items').update({ quantity: value }).eq('id', itemId);
-      if (error) console.error('Error al guardar cantidad', error);
+      if (error) { console.error('Error al guardar cantidad', error); alert('No se pudo guardar la cantidad: ' + error.message); }
       // 2) Recalcula total en route_sheet_extras (cantidad × precio actual)
       const current = rows.flatMap(r => r.items).find(i => i.id === itemId);
       const p = parseFloat(current?.price || '0') || 0;
       const q = parseFloat(value) || 0;
       const tot = q > 0 && p > 0 ? Number((q * p).toFixed(2)) : null;
       if (tot !== null) {
-        await supabase.from('route_sheet_extras').upsert({ item_id: itemId, total: tot }, { onConflict: 'item_id' });
+        const { error: eExt } = await supabase.from('route_sheet_extras').upsert({ item_id: itemId, total: tot }, { onConflict: 'item_id' });
+        if (eExt) { console.error('Error al guardar total extra', eExt); alert('No se pudo guardar el total en Hoja de Ruta: ' + eExt.message); }
       }
     } else {
       // price / status / iva en route_sheet_extras
@@ -211,7 +213,10 @@ export default function HojaPedidos() {
       const { error } = await supabase
         .from('route_sheet_extras')
         .upsert(payload, { onConflict: 'item_id' });
-      if (error) console.error('Error al guardar precio/estado/IVA', error);
+      if (error) {
+        console.error('Error al guardar precio/estado/IVA', error);
+        alert('No se pudo guardar en Hoja de Ruta: ' + error.message);
+      }
     }
   };
 
@@ -415,7 +420,7 @@ export default function HojaPedidos() {
                       {editingField?.rowId === row.id && editingField.field === 'phone' ? (
                         <input autoFocus value={editValue} onChange={e => setEditValue(e.target.value)} onBlur={saveFieldEdit}
                           onKeyDown={e => handleKeyDown(e, saveFieldEdit, () => setEditingField(null))}
-                          placeholder="+34 600 00 00 00"
+                          placeholder="+34 / +1 / +44 ..."
                           className="w-32 px-1.5 py-0.5 text-xs bg-white dark:bg-slate-800 border border-orange-300 rounded outline-none" />
                       ) : (
                         <span onClick={() => openFieldEdit(row, 'phone')} className={`text-xs text-gray-500 dark:text-slate-400 ${isEmpresa ? 'cursor-text hover:underline decoration-dotted' : ''}`}>
@@ -645,7 +650,7 @@ export default function HojaPedidos() {
                   <div className="col-span-2">
                     <label className="text-xs text-gray-500 dark:text-slate-400 block mb-1">Móvil</label>
                     <input type="tel" value={newOrder.phone} onChange={(e) => setNewOrder({ ...newOrder, phone: e.target.value })}
-                      placeholder="+34 600 00 00 00"
+                      placeholder="+34 / +1 / +44 ..."
                       className="w-full px-3 py-2 text-sm bg-gray-50 dark:bg-slate-800 border border-gray-200 dark:border-slate-700 rounded-lg outline-none focus:ring-2 focus:ring-orange-300" />
                   </div>
                   <div>

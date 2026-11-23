@@ -1,3 +1,4 @@
+import { formatMoney } from '@/lib/format';
 import { useState, useEffect, useCallback, useRef, useMemo } from 'react';
 import { useClickOutside } from '@/hooks/useClickOutside';
 import { supabase } from '@/lib/supabase';
@@ -207,7 +208,7 @@ export default function Calendario() {
       date: m.scheduled_date,
       type: 'mantenimiento_vehiculo',
       time: '09:00',
-      description: `${m.maintenance_type} · ${m.status} · €${Number(m.cost_estimate).toFixed(2)}${m.mechanic ? ' · ' + m.mechanic : ''}`,
+      description: `${m.maintenance_type} · ${m.status} · ${formatMoney(Number(m.cost_estimate), { decimals: 2 })}${m.mechanic ? ' · ' + m.mechanic : ''}`,
       _source: 'maintenance',
       _raw: m,
     }));

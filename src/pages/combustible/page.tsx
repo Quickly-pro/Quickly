@@ -1,3 +1,4 @@
+import { formatMoney, getCurrencySymbol } from '@/lib/format';
 import { useState, useEffect, useRef } from 'react';
 import { supabase } from '@/lib/supabase';
 import { useClickOutside } from '@/hooks/useClickOutside';
@@ -140,11 +141,11 @@ export default function Combustible() {
           </div>
           <div className="bg-white dark:bg-slate-900 rounded-xl border border-gray-100 dark:border-slate-700 p-4">
             <p className="text-xs text-gray-400 dark:text-slate-500 uppercase tracking-wide">Gasto Total</p>
-            <p className="text-2xl font-bold text-gray-800 dark:text-slate-100 mt-1">€{totalCost.toFixed(2)}</p>
+            <p className="text-2xl font-bold text-gray-800 dark:text-slate-100 mt-1">{formatMoney(totalCost, { decimals: 2 })}</p>
           </div>
           <div className="bg-white dark:bg-slate-900 rounded-xl border border-gray-100 dark:border-slate-700 p-4">
             <p className="text-xs text-gray-400 dark:text-slate-500 uppercase tracking-wide">Precio Medio</p>
-            <p className="text-2xl font-bold text-gray-800 dark:text-slate-100 mt-1">€{avgPrice.toFixed(3)}/L</p>
+            <p className="text-2xl font-bold text-gray-800 dark:text-slate-100 mt-1">{formatMoney(avgPrice, { decimals: 3 })}/L</p>
           </div>
           <div className="bg-white dark:bg-slate-900 rounded-xl border border-gray-100 dark:border-slate-700 p-4">
             <p className="text-xs text-gray-400 dark:text-slate-500 uppercase tracking-wide">Repostajes</p>
@@ -215,7 +216,7 @@ export default function Combustible() {
                     <th className="text-left px-4 py-3 font-medium text-gray-500 dark:text-slate-400">Estación</th>
                     <th className="text-left px-4 py-3 font-medium text-gray-500 dark:text-slate-400">Litros</th>
                     <th className="text-left px-4 py-3 font-medium text-gray-500 dark:text-slate-400">Coste</th>
-                    <th className="text-left px-4 py-3 font-medium text-gray-500 dark:text-slate-400">€/L</th>
+                    <th className="text-left px-4 py-3 font-medium text-gray-500 dark:text-slate-400">{`${getCurrencySymbol()}/L`}</th>
                     <th className="text-left px-4 py-3 font-medium text-gray-500 dark:text-slate-400">Foto</th>
                   </tr>
                 </thead>
@@ -227,9 +228,9 @@ export default function Combustible() {
                       <td className="px-4 py-3 text-gray-600 dark:text-slate-300">{t.employee || '—'}</td>
                       <td className="px-4 py-3 text-gray-600 dark:text-slate-300">{t.station || '—'}</td>
                       <td className="px-4 py-3 text-gray-800 dark:text-slate-100 font-medium">{t.liters !== null ? `${t.liters}L` : '—'}</td>
-                      <td className="px-4 py-3 text-gray-800 dark:text-slate-100 font-medium">{t.cost !== null ? `€${Number(t.cost).toFixed(2)}` : '—'}</td>
+                      <td className="px-4 py-3 text-gray-800 dark:text-slate-100 font-medium">{t.cost !== null ? `${formatMoney(Number(t.cost), { decimals: 2 })}` : '—'}</td>
                       <td className="px-4 py-3 text-gray-600 dark:text-slate-300">
-                        {t.liters && t.cost ? `€${(Number(t.cost) / Number(t.liters)).toFixed(3)}` : '—'}
+                        {t.liters && t.cost ? `${formatMoney((Number(t.cost) / Number(t.liters)), { decimals: 3 })}` : '—'}
                       </td>
                       <td className="px-4 py-3">
                         {t.invoice_photo ? (
@@ -317,7 +318,7 @@ export default function Combustible() {
                     />
                   </div>
                   <div>
-                    <label className="text-sm font-medium text-gray-700 dark:text-slate-200 mb-1.5 block">Coste (€)</label>
+                    <label className="text-sm font-medium text-gray-700 dark:text-slate-200 mb-1.5 block">{`Coste (${getCurrencySymbol()})`}</label>
                     <input
                       type="number"
                       step="0.01"

@@ -1,3 +1,4 @@
+import { formatMoney, getCurrencySymbol } from '@/lib/format';
 import { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import { supabase } from '@/lib/supabase';
 import { useClickOutside } from '@/hooks/useClickOutside';
@@ -270,7 +271,7 @@ export default function Facturacion() {
           addNotification('Factura creada', `${invNum} creada pero el cliente no tiene email registrado`, 'invoice');
         }
       } else {
-        addNotification('Nueva factura creada', `Factura ${invNum} para ${invoiceClient} - €${total.toFixed(2)}`, 'invoice');
+        addNotification('Nueva factura creada', `Factura ${invNum} para ${invoiceClient} - ${formatMoney(total, { decimals: 2 })}`, 'invoice');
       }
 
       setShowNewInvoice(false);
@@ -289,7 +290,7 @@ export default function Facturacion() {
     if (!invoice) return;
     const { error } = await supabase.from('invoices').update({ status: 'cobrado' }).eq('id', cobroInvoiceId);
     if (!error) {
-      addNotification('Cobro registrado', `Factura ${invoice.invoice_number} de ${invoice.client} cobrada por €${Number(invoice.amount).toFixed(2)} via ${cobroMethod}`, 'invoice');
+      addNotification('Cobro registrado', `Factura ${invoice.invoice_number} de ${invoice.client} cobrada por ${formatMoney(Number(invoice.amount), { decimals: 2 })} via ${cobroMethod}`, 'invoice');
       setShowNewCobro(false);
       setCobroInvoiceId(null);
       setCobroMethod('Efectivo');
@@ -322,13 +323,13 @@ export default function Facturacion() {
       <h2>Lineas de factura</h2>
       <table><thead><tr><th>Producto</th><th>Descripcion</th><th class="right">Cant.</th><th class="right">Precio</th><th class="right">Total</th></tr></thead><tbody>
       ${items.map(item => `
-        <tr><td>${item.product}</td><td>${item.description || '-'}</td><td class="right">${item.qty}</td><td class="right">€${Number(item.price).toFixed(2)}</td><td class="right">€${Number(item.total).toFixed(2)}</td></tr>
+        <tr><td>${item.product}</td><td>${item.description || '-'}</td><td class="right">${item.qty}</td><td class="right">${formatMoney(Number(item.price), { decimals: 2 })}</td><td class="right">${formatMoney(Number(item.total), { decimals: 2 })}</td></tr>
       `).join('')}
       </tbody></table>
       <div style="margin-top:24px;width:280px;margin-left:auto">
-        <div style="display:flex;justify-content:space-between;padding:8px 0"><span>Subtotal</span><span>€${Number(invoice.subtotal).toFixed(2)}</span></div>
-        <div style="display:flex;justify-content:space-between;padding:8px 0"><span>IVA</span><span>€${Number(invoice.tax).toFixed(2)}</span></div>
-        <div style="display:flex;justify-content:space-between;padding:12px 0;font-weight:bold;font-size:18px;border-top:2px solid #333"><span>TOTAL</span><span>€${Number(invoice.amount).toFixed(2)}</span></div>
+        <div style="display:flex;justify-content:space-between;padding:8px 0"><span>Subtotal</span><span>${formatMoney(Number(invoice.subtotal), { decimals: 2 })}</span></div>
+        <div style="display:flex;justify-content:space-between;padding:8px 0"><span>IVA</span><span>${formatMoney(Number(invoice.tax), { decimals: 2 })}</span></div>
+        <div style="display:flex;justify-content:space-between;padding:12px 0;font-weight:bold;font-size:18px;border-top:2px solid #333"><span>TOTAL</span><span>${formatMoney(Number(invoice.amount), { decimals: 2 })}</span></div>
       </div>
       ${invoice.notes ? `<div style="margin-top:32px"><p style="color:#666;font-size:12px">Notas</p><p>${invoice.notes}</p></div>` : ''}
       </body></html>`;
@@ -445,9 +446,9 @@ export default function Facturacion() {
               </label>
             </div>
             <div className="flex items-center gap-2">
-              <input type="number" placeholder="€ min" value={filterMinAmount} onChange={e => { setFilterMinAmount(e.target.value); setCurrentPage(1); }} className="w-[80px] px-2 py-2 bg-white dark:bg-slate-800 border border-gray-200 dark:border-slate-600 rounded-lg text-sm text-gray-700 dark:text-slate-200 outline-none focus:border-orange-300" />
+              <input type="number" placeholder={`${getCurrencySymbol()} min`} value={filterMinAmount} onChange={e => { setFilterMinAmount(e.target.value); setCurrentPage(1); }} className="w-[80px] px-2 py-2 bg-white dark:bg-slate-800 border border-gray-200 dark:border-slate-600 rounded-lg text-sm text-gray-700 dark:text-slate-200 outline-none focus:border-orange-300" />
               <span className="text-xs text-gray-400">-</span>
-              <input type="number" placeholder="€ max" value={filterMaxAmount} onChange={e => { setFilterMaxAmount(e.target.value); setCurrentPage(1); }} className="w-[80px] px-2 py-2 bg-white dark:bg-slate-800 border border-gray-200 dark:border-slate-600 rounded-lg text-sm text-gray-700 dark:text-slate-200 outline-none focus:border-orange-300" />
+              <input type="number" placeholder={`${getCurrencySymbol()} max`} value={filterMaxAmount} onChange={e => { setFilterMaxAmount(e.target.value); setCurrentPage(1); }} className="w-[80px] px-2 py-2 bg-white dark:bg-slate-800 border border-gray-200 dark:border-slate-600 rounded-lg text-sm text-gray-700 dark:text-slate-200 outline-none focus:border-orange-300" />
             </div>
             {(filterStatus !== 'todos' || filterClient !== 'todos' || filterDateFrom || filterDateTo || filterMinAmount || filterMaxAmount || invoiceSearch.trim()) && (
               <button
@@ -480,7 +481,7 @@ export default function Facturacion() {
                       {!isCliente && <td className="px-4 py-3 text-gray-700 dark:text-slate-300">{invoice.client}</td>}
                       <td className="px-4 py-3 text-gray-500 dark:text-slate-400">{invoice.date}</td>
                       <td className="px-4 py-3 text-gray-500 dark:text-slate-400">{invoice.due_date}</td>
-                      <td className="px-4 py-3 font-medium text-gray-800 dark:text-slate-100">€{Number(invoice.amount).toFixed(2)}</td>
+                      <td className="px-4 py-3 font-medium text-gray-800 dark:text-slate-100">{formatMoney(Number(invoice.amount), { decimals: 2 })}</td>
                       <td className="px-4 py-3">
                         <span className={`px-2 py-1 rounded-full text-xs font-medium ${statusConfig[invoice.status]?.color || 'bg-gray-50 text-gray-600'}`}>
                           {statusConfig[invoice.status]?.label || invoice.status}
@@ -557,22 +558,22 @@ export default function Facturacion() {
           <div className="grid grid-cols-1 md:grid-cols-4 gap-3">
             <div className="bg-white dark:bg-slate-900 rounded-xl p-5 border border-gray-100 dark:border-slate-700">
               <div className="w-10 h-10 rounded-lg bg-amber-50 dark:bg-amber-900/20 flex items-center justify-center mb-3"><div className="w-6 h-6 flex items-center justify-center"><i className="ri-time-line text-amber-600 text-lg" /></div></div>
-              <p className="text-2xl font-bold text-gray-800 dark:text-slate-100">€{totalPendiente.toLocaleString()}</p>
+              <p className="text-2xl font-bold text-gray-800 dark:text-slate-100">{formatMoney(totalPendiente, { decimals: 0 })}</p>
               <p className="text-sm text-gray-500 dark:text-slate-400 mt-1">Pendientes de cobro</p>
             </div>
             <div className="bg-white dark:bg-slate-900 rounded-xl p-5 border border-gray-100 dark:border-slate-700">
               <div className="w-10 h-10 rounded-lg bg-green-50 dark:bg-green-900/20 flex items-center justify-center mb-3"><div className="w-6 h-6 flex items-center justify-center"><i className="ri-check-line text-green-600 text-lg" /></div></div>
-              <p className="text-2xl font-bold text-gray-800 dark:text-slate-100">€{totalCobrado.toLocaleString()}</p>
+              <p className="text-2xl font-bold text-gray-800 dark:text-slate-100">{formatMoney(totalCobrado, { decimals: 0 })}</p>
               <p className="text-sm text-gray-500 dark:text-slate-400 mt-1">Total cobrado</p>
             </div>
             <div className="bg-white dark:bg-slate-900 rounded-xl p-5 border border-gray-100 dark:border-slate-700">
               <div className="w-10 h-10 rounded-lg bg-red-50 dark:bg-red-900/20 flex items-center justify-center mb-3"><div className="w-6 h-6 flex items-center justify-center"><i className="ri-alert-line text-red-600 text-lg" /></div></div>
-              <p className="text-2xl font-bold text-gray-800 dark:text-slate-100">€{totalVencido.toLocaleString()}</p>
+              <p className="text-2xl font-bold text-gray-800 dark:text-slate-100">{formatMoney(totalVencido, { decimals: 0 })}</p>
               <p className="text-sm text-gray-500 dark:text-slate-400 mt-1">Vencidas</p>
             </div>
             <div className="bg-white dark:bg-slate-900 rounded-xl p-5 border border-gray-100 dark:border-slate-700">
               <div className="w-10 h-10 rounded-lg bg-orange-50 dark:bg-orange-900/20 flex items-center justify-center mb-3"><div className="w-6 h-6 flex items-center justify-center"><i className="ri-money-euro-circle-line text-orange-600 text-lg" /></div></div>
-              <p className="text-2xl font-bold text-gray-800 dark:text-slate-100">€{totalDeuda.toLocaleString()}</p>
+              <p className="text-2xl font-bold text-gray-800 dark:text-slate-100">{formatMoney(totalDeuda, { decimals: 0 })}</p>
               <p className="text-sm text-gray-500 dark:text-slate-400 mt-1">Deuda total</p>
             </div>
           </div>
@@ -583,7 +584,7 @@ export default function Facturacion() {
               <div className="space-y-3 max-h-96 overflow-y-auto">
                 {invoices.filter(i => i.status === 'pendiente').map((inv) => (
                   <div key={inv.id} className="border border-gray-100 dark:border-slate-700 rounded-lg p-3 hover:bg-gray-50 dark:hover:bg-slate-800 cursor-pointer" onClick={() => { setSelectedInvoice(inv); setShowInvoiceDetail(true); }}>
-                    <div className="flex items-center justify-between"><span className="font-medium text-sm text-gray-800 dark:text-slate-100">{inv.client}</span><span className="text-sm font-semibold text-amber-600">€{Number(inv.amount).toFixed(2)}</span></div>
+                    <div className="flex items-center justify-between"><span className="font-medium text-sm text-gray-800 dark:text-slate-100">{inv.client}</span><span className="text-sm font-semibold text-amber-600">{formatMoney(Number(inv.amount), { decimals: 2 })}</span></div>
                     <p className="text-xs text-gray-400 dark:text-slate-500 mt-1">{inv.invoice_number} . Vence: {inv.due_date}</p>
                   </div>
                 ))}
@@ -594,7 +595,7 @@ export default function Facturacion() {
               <div className="space-y-3 max-h-96 overflow-y-auto">
                 {invoices.filter(i => i.status === 'cobrado').map((inv) => (
                   <div key={inv.id} className="border border-gray-100 dark:border-slate-700 rounded-lg p-3 hover:bg-gray-50 dark:hover:bg-slate-800 cursor-pointer" onClick={() => { setSelectedInvoice(inv); setShowInvoiceDetail(true); }}>
-                    <div className="flex items-center justify-between"><span className="font-medium text-sm text-gray-800 dark:text-slate-100">{inv.client}</span><span className="text-sm font-semibold text-green-600">€{Number(inv.amount).toFixed(2)}</span></div>
+                    <div className="flex items-center justify-between"><span className="font-medium text-sm text-gray-800 dark:text-slate-100">{inv.client}</span><span className="text-sm font-semibold text-green-600">{formatMoney(Number(inv.amount), { decimals: 2 })}</span></div>
                     <p className="text-xs text-gray-400 dark:text-slate-500 mt-1">{inv.invoice_number} . {inv.date}</p>
                   </div>
                 ))}
@@ -605,14 +606,14 @@ export default function Facturacion() {
               <div className="space-y-3 max-h-96 overflow-y-auto">
                 {invoices.filter(i => i.status === 'vencida').map((inv) => (
                   <div key={inv.id} className="border border-red-100 dark:border-red-900/30 rounded-lg p-3 bg-red-50/20 dark:bg-red-900/10 hover:bg-red-50/40 dark:hover:bg-red-900/20 cursor-pointer" onClick={() => { setSelectedInvoice(inv); setShowInvoiceDetail(true); }}>
-                    <div className="flex items-center justify-between"><span className="font-medium text-sm text-gray-800 dark:text-slate-100">{inv.client}</span><span className="text-sm font-semibold text-red-600">€{Number(inv.amount).toFixed(2)}</span></div>
+                    <div className="flex items-center justify-between"><span className="font-medium text-sm text-gray-800 dark:text-slate-100">{inv.client}</span><span className="text-sm font-semibold text-red-600">{formatMoney(Number(inv.amount), { decimals: 2 })}</span></div>
                     <p className="text-xs text-red-400 dark:text-red-400/70 mt-1">{inv.invoice_number} . Vencio: {inv.due_date}</p>
                     <button
                       onClick={(e) => {
                         e.stopPropagation();
                         if (sentReminders.has(inv.id)) return;
                         setSentReminders(prev => new Set(prev).add(inv.id));
-                        addNotification('Recordatorio enviado', `Recordatorio de pago enviado para factura ${inv.invoice_number} (${inv.client} — €${Number(inv.amount).toFixed(2)})`, 'invoice');
+                        addNotification('Recordatorio enviado', `Recordatorio de pago enviado para factura ${inv.invoice_number} (${inv.client} — ${formatMoney(Number(inv.amount), { decimals: 2 })})`, 'invoice');
                       }}
                       className={`mt-2 text-xs hover:underline ${sentReminders.has(inv.id) ? 'text-green-600 cursor-default' : 'text-orange-600'}`}
                     >
@@ -653,15 +654,15 @@ export default function Facturacion() {
               </thead>
               <tbody>
                 {getItemsForInvoice(selectedInvoice.id).map((item: any, idx: number) => (
-                  <tr key={idx} className="border-b border-gray-50 dark:border-slate-800"><td className="py-2 text-gray-700 dark:text-slate-300">{item.product}</td><td className="py-2 text-right text-gray-700 dark:text-slate-300">{item.qty}</td><td className="py-2 text-right text-gray-700 dark:text-slate-300">€{Number(item.price).toFixed(2)}</td><td className="py-2 text-right font-medium text-gray-800 dark:text-slate-100">€{Number(item.total).toFixed(2)}</td></tr>
+                  <tr key={idx} className="border-b border-gray-50 dark:border-slate-800"><td className="py-2 text-gray-700 dark:text-slate-300">{item.product}</td><td className="py-2 text-right text-gray-700 dark:text-slate-300">{item.qty}</td><td className="py-2 text-right text-gray-700 dark:text-slate-300">{formatMoney(Number(item.price), { decimals: 2 })}</td><td className="py-2 text-right font-medium text-gray-800 dark:text-slate-100">{formatMoney(Number(item.total), { decimals: 2 })}</td></tr>
                 ))}
               </tbody>
             </table>
 
             <div className="border-t border-gray-100 dark:border-slate-700 pt-4 space-y-2">
-              <div className="flex justify-between text-sm"><span className="text-gray-500 dark:text-slate-400">Subtotal</span><span className="font-medium text-gray-800 dark:text-slate-100">€{Number(selectedInvoice.subtotal).toFixed(2)}</span></div>
-              <div className="flex justify-between text-sm"><span className="text-gray-500 dark:text-slate-400">IVA ({selectedInvoice.vat_percent ?? 21}%)</span><span className="font-medium text-gray-800 dark:text-slate-100">€{Number(selectedInvoice.tax).toFixed(2)}</span></div>
-              <div className="flex justify-between text-lg font-bold"><span className="text-gray-800 dark:text-slate-100">TOTAL</span><span className="text-orange-600">€{Number(selectedInvoice.amount).toFixed(2)}</span></div>
+              <div className="flex justify-between text-sm"><span className="text-gray-500 dark:text-slate-400">Subtotal</span><span className="font-medium text-gray-800 dark:text-slate-100">{formatMoney(Number(selectedInvoice.subtotal), { decimals: 2 })}</span></div>
+              <div className="flex justify-between text-sm"><span className="text-gray-500 dark:text-slate-400">IVA ({selectedInvoice.vat_percent ?? 21}%)</span><span className="font-medium text-gray-800 dark:text-slate-100">{formatMoney(Number(selectedInvoice.tax), { decimals: 2 })}</span></div>
+              <div className="flex justify-between text-lg font-bold"><span className="text-gray-800 dark:text-slate-100">TOTAL</span><span className="text-orange-600">{formatMoney(Number(selectedInvoice.amount), { decimals: 2 })}</span></div>
             </div>
 
             {/* Firma */}
@@ -915,7 +916,7 @@ export default function Facturacion() {
               </div>
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                 <div><label className="text-xs text-slate-400 block mb-1.5">Empresa</label><input type="text" placeholder="Tu empresa..." className="w-full px-3 py-2.5 bg-slate-800 border border-slate-600 rounded-lg text-sm text-slate-200 outline-none" /></div>
-                <div><label className="text-xs text-slate-400 block mb-1.5">NIF / CIF</label><input type="text" placeholder="B-12345678" className="w-full px-3 py-2.5 bg-slate-800 border border-slate-600 rounded-lg text-sm text-slate-200 outline-none" /></div>
+                <div><label className="text-xs text-slate-400 block mb-1.5">ID Fiscal / VAT / Tax ID</label><input type="text" placeholder="B-12345678 / VAT123" className="w-full px-3 py-2.5 bg-slate-800 border border-slate-600 rounded-lg text-sm text-slate-200 outline-none" /></div>
                 <div><label className="text-xs text-slate-400 block mb-1.5">Telefono empresa</label><input type="tel" className="w-full px-3 py-2.5 bg-slate-800 border border-slate-600 rounded-lg text-sm text-slate-200 outline-none" /></div>
               </div>
               <div className="mt-3"><label className="text-xs text-slate-400 block mb-1.5">Direccion empresa</label><input type="text" className="w-full px-3 py-2.5 bg-slate-800 border border-slate-600 rounded-lg text-sm text-slate-200 outline-none" /></div>
@@ -963,7 +964,7 @@ export default function Facturacion() {
                 <span className="col-span-3 text-[10px] text-slate-500 uppercase tracking-wide">Producto</span>
                 <span className="col-span-3 text-[10px] text-slate-500 uppercase tracking-wide">Descripción</span>
                 <span className="col-span-1 text-[10px] text-slate-500 uppercase tracking-wide text-center">Cant.</span>
-                <span className="col-span-1 text-[10px] text-slate-500 uppercase tracking-wide">Precio €</span>
+                <span className="col-span-1 text-[10px] text-slate-500 uppercase tracking-wide">{`Precio (${getCurrencySymbol()})`}</span>
                 <span className="col-span-1 text-[10px] text-slate-500 uppercase tracking-wide">Desc. %</span>
                 <span className="col-span-2 text-[10px] text-slate-500 uppercase tracking-wide text-right">Total</span>
                 <span className="col-span-1"></span>
@@ -984,7 +985,7 @@ export default function Facturacion() {
                       <input type="number" min={1} value={line.qty} onChange={(e) => updateLine(line.id, 'qty', Number(e.target.value))} className="w-full px-2 py-2 bg-slate-800 border border-slate-600 rounded-lg text-sm text-slate-200 outline-none text-center" />
                     </div>
                     <div className="col-span-1">
-                      <span className="sm:hidden text-[10px] text-slate-500 uppercase block mb-0.5">Precio €</span>
+                      <span className="sm:hidden text-[10px] text-slate-500 uppercase block mb-0.5">{`Precio (${getCurrencySymbol()})`}</span>
                       <input type="number" placeholder="0" value={line.unitPrice} onChange={(e) => updateLine(line.id, 'unitPrice', Number(e.target.value))} className="w-full px-2 py-2 bg-slate-800 border border-slate-600 rounded-lg text-sm text-slate-200 outline-none" />
                     </div>
                     <div className="col-span-1">
@@ -993,7 +994,7 @@ export default function Facturacion() {
                     </div>
                     <div className="col-span-1 sm:col-span-2 text-right">
                       <span className="sm:hidden text-[10px] text-slate-500 uppercase block mb-0.5">Total</span>
-                      <span className="text-sm text-slate-300 font-medium">€{((line.qty * line.unitPrice) * (1 - line.discount / 100)).toFixed(2)}</span>
+                      <span className="text-sm text-slate-300 font-medium">{formatMoney(((line.qty * line.unitPrice) * (1 - line.discount / 100)), { decimals: 2 })}</span>
                     </div>
                     <div className="col-span-1 flex justify-end"><button onClick={() => removeLine(line.id)} className="w-8 h-8 flex items-center justify-center rounded-lg hover:bg-slate-800 text-slate-500 hover:text-red-400"><i className="ri-delete-bin-line" /></button></div>
                   </div>
@@ -1001,9 +1002,9 @@ export default function Facturacion() {
               </div>
             </div>
               <div className="flex justify-end gap-4 mt-4 pt-4 border-t border-slate-700">
-                <span className="text-sm text-slate-400">Subtotal: <span className="text-slate-200 font-medium">€{subtotalAfterDiscount.toFixed(2)}</span></span>
-                <span className="text-sm text-slate-400">IVA ({invoiceVatPercent}%): <span className="text-slate-200 font-medium">€{taxAmount.toFixed(2)}</span></span>
-                <span className="text-base font-bold text-white">Total: €{total.toFixed(2)}</span>
+                <span className="text-sm text-slate-400">Subtotal: <span className="text-slate-200 font-medium">{formatMoney(subtotalAfterDiscount, { decimals: 2 })}</span></span>
+                <span className="text-sm text-slate-400">IVA ({invoiceVatPercent}%): <span className="text-slate-200 font-medium">{formatMoney(taxAmount, { decimals: 2 })}</span></span>
+                <span className="text-base font-bold text-white">Total: {formatMoney(total, { decimals: 2 })}</span>
               </div>
             </div>
 
@@ -1060,7 +1061,7 @@ export default function Facturacion() {
               <label className="text-sm text-gray-600 dark:text-slate-300 block mb-1">Factura</label>
               <select value={cobroInvoiceId || ''} onChange={(e) => setCobroInvoiceId(Number(e.target.value) || null)} className="w-full px-3 py-2 bg-gray-50 dark:bg-slate-800 border border-gray-200 dark:border-slate-600 rounded-lg text-sm text-gray-800 dark:text-slate-100 outline-none">
                 <option value="">Seleccionar factura pendiente...</option>
-                {invoices.filter(i => i.status === 'pendiente').map(inv => (<option key={inv.id} value={inv.id}>{inv.invoice_number} - {inv.client} (€{Number(inv.amount).toFixed(2)})</option>))}
+                {invoices.filter(i => i.status === 'pendiente').map(inv => (<option key={inv.id} value={inv.id}>{inv.invoice_number} - {inv.client} ({formatMoney(Number(inv.amount), { decimals: 2 })})</option>))}
               </select>
             </div>
             <div>

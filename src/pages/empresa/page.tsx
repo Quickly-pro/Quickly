@@ -1,3 +1,4 @@
+import { formatMoney } from '@/lib/format';
 import { useState, useRef } from 'react';
 import { useClickOutside } from '@/hooks/useClickOutside';
 import { useCompany } from '@/hooks/useCompany';
@@ -229,7 +230,7 @@ export default function Empresa() {
                   <i className="ri-building-line text-gray-500 dark:text-slate-400" />
                 </div>
                 <div>
-                  <p className="text-xs text-gray-400 dark:text-slate-500">CIF</p>
+                  <p className="text-xs text-gray-400 dark:text-slate-500">ID Fiscal / VAT</p>
                   <p className="text-sm font-medium text-gray-800 dark:text-slate-100">{company.cif}</p>
                 </div>
               </div>
@@ -308,7 +309,7 @@ export default function Empresa() {
           <div className="w-10 h-10 rounded-lg bg-green-50 dark:bg-green-900/20 flex items-center justify-center mb-3">
             <i className="ri-money-euro-circle-line text-green-600 text-lg" />
           </div>
-          <p className="text-2xl font-bold text-gray-800 dark:text-slate-100">€{company.monthlyRevenue.toLocaleString()}</p>
+          <p className="text-2xl font-bold text-gray-800 dark:text-slate-100">{formatMoney(company.monthlyRevenue, { decimals: 0 })}</p>
           <p className="text-sm text-gray-500 dark:text-slate-400 mt-1">Ingresos mensuales</p>
         </div>
         <div className="bg-white dark:bg-slate-900 rounded-xl p-5 border border-gray-100 dark:border-slate-700">
@@ -491,7 +492,7 @@ export default function Empresa() {
           </div>
           <div className="grid grid-cols-2 gap-3">
             <div>
-              <label className="text-sm text-gray-600 dark:text-slate-300 block mb-1">CIF</label>
+              <label className="text-sm text-gray-600 dark:text-slate-300 block mb-1">ID Fiscal / VAT</label>
               <input
                 type="text"
                 value={editForm.cif}
