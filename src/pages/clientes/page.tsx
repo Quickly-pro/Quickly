@@ -54,7 +54,11 @@ export default function Clientes() {
   const [confirmDeleteClientId, setConfirmDeleteClientId] = useState<number | null>(null);
 
   // Detail modal tab
+  // Antes había una pestaña 'chat' aquí — eliminada: ahora se contacta
+  // por WhatsApp desde el botón verde del detalle. Dejamos solo 'info'.
   const [detailTab, setDetailTab] = useState<'info' | 'chat'>('info');
+  // Si por cualquier ruta antigua se pone 'chat', lo forzamos a 'info':
+  useEffect(() => { if (detailTab === 'chat') setDetailTab('info'); }, [detailTab]);
 
   // Photo upload state for new client
   const [clientPhoto, setClientPhoto] = useState<string | null>(null);
@@ -571,15 +575,25 @@ export default function Clientes() {
               </div>
 
               <div className="mt-3 pt-3 border-t border-gray-50 dark:border-slate-800 flex items-center gap-1">
-                <button
-                  onClick={(e) => { e.stopPropagation(); setSelectedClient(client); setShowChat(true); }}
-                  className="flex-1 py-1.5 bg-orange-50 dark:bg-orange-900/20 text-orange-600 dark:text-orange-400 rounded-md text-xs font-medium hover:bg-orange-100 dark:hover:bg-orange-900/30 flex items-center justify-center gap-1"
+                <a
+                  href={client.whatsapp_phone || client.phone
+                    ? `https://wa.me/${(client.whatsapp_phone || client.phone || '').replace(/[^\d+]/g, '').replace(/^\+/, '')}`
+                    : '#'}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    if (!client.whatsapp_phone && !client.phone) {
+                      e.preventDefault();
+                      alert('Este cliente no tiene teléfono guardado.');
+                    }
+                  }}
+                  style={{ color: '#fff' }}
+                  className={`flex-1 py-1.5 rounded-md text-xs font-semibold flex items-center justify-center gap-1 ${client.whatsapp_phone || client.phone ? 'bg-green-500 hover:bg-green-600' : 'bg-gray-400 pointer-events-none'}`}
                 >
-                  <div className="w-3 h-3 flex items-center justify-center">
-                    <i className="ri-chat-1-line" />
-                  </div>
-                  Chat
-                </button>
+                  <i className="ri-whatsapp-line text-sm text-white" />
+                  <span className="text-white">WhatsApp</span>
+                </a>
                 <a
                   href={`tel:${client.phone}`}
                   onClick={(e) => e.stopPropagation()}
@@ -649,13 +663,7 @@ export default function Clientes() {
               >
                 <i className="ri-user-line text-xs" /> Información
               </button>
-              <button
-                onClick={() => setDetailTab('chat')}
-                className={`flex-1 py-1.5 rounded-md text-sm font-medium transition-all flex items-center justify-center gap-1.5
-                  ${detailTab === 'chat' ? 'bg-white dark:bg-slate-700 text-orange-600 dark:text-orange-400 shadow-sm' : 'text-gray-500 dark:text-slate-400'}`}
-              >
-                <i className="ri-chat-1-line text-xs" /> Chat
-              </button>
+              {/* Pestaña "Chat" eliminada — ahora se habla por WhatsApp desde el botón verde abajo. */}
             </div>
 
             {/* Tab: Información */}
@@ -691,12 +699,23 @@ export default function Clientes() {
                 </div>
 
                 <div className="flex gap-2 flex-wrap">
-                  <button
-                    onClick={() => setDetailTab('chat')}
-                    className="flex-1 py-2.5 bg-orange-500 text-white rounded-lg text-sm font-medium hover:bg-orange-600 flex items-center justify-center gap-2 whitespace-nowrap"
+                  <a
+                    href={selectedClient.whatsapp_phone || selectedClient.phone
+                      ? `https://wa.me/${(selectedClient.whatsapp_phone || selectedClient.phone || '').replace(/[^\d+]/g, '').replace(/^\+/, '')}`
+                      : '#'}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    onClick={(e) => {
+                      if (!selectedClient.whatsapp_phone && !selectedClient.phone) {
+                        e.preventDefault();
+                        alert('Este cliente no tiene teléfono guardado.');
+                      }
+                    }}
+                    style={{ color: '#fff' }}
+                    className={`flex-1 py-2.5 rounded-lg text-sm font-semibold flex items-center justify-center gap-2 whitespace-nowrap ${selectedClient.whatsapp_phone || selectedClient.phone ? 'bg-green-500 hover:bg-green-600' : 'bg-gray-400 pointer-events-none'}`}
                   >
-                    <i className="ri-chat-1-line" /> Chat
-                  </button>
+                    <i className="ri-whatsapp-line text-white" /> <span className="text-white">WhatsApp</span>
+                  </a>
                   <a href={`tel:${selectedClient.phone}`} className="flex-1 py-2.5 bg-gray-100 dark:bg-slate-800 text-gray-700 dark:text-slate-200 rounded-lg text-sm font-medium hover:bg-gray-200 dark:hover:bg-slate-700 flex items-center justify-center gap-2 whitespace-nowrap">
                     <i className="ri-phone-line" /> Llamar
                   </a>
