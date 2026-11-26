@@ -7,7 +7,7 @@
   "display": "standalone",
   "background_color": "#0d1017",
   "theme_color": "#f97316",
-  "orientation": "portrait",
+  "orientation": "any",
   "description": "Plataforma universal de transporte y logística. Camiones, trailers, furgonetas, mensajería. Albaranes, facturas, rutas y clientes en tiempo real.",
   "lang": "es",
   "icons": [
