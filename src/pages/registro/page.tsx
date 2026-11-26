@@ -112,25 +112,12 @@ export default function Registro() {
 
     const userId = authData.user?.id;
 
-    // 2. Crear perfil en tabla profiles
+    // 2. El perfil lo crea el trigger `handle_new_user` en el servidor,
+    // leyendo `full_name` y `role` del `raw_user_meta_data` del signUp.
+    // No duplicamos el INSERT aquí (antes lo hacíamos con columnas que
+    // no existen — department, updated_at — y role mal mapeado, y cada
+    // registro loggeaba un error aunque el usuario se creara bien).
     if (userId) {
-      const roleMap: Record<RoleOption, string> = {
-        empresa: 'Administrador',
-        empleado: 'Empleado',
-        cliente: 'Cliente',
-      };
-
-      const { error: profileError } = await supabase.from('profiles').insert({
-        id: userId,
-        full_name: fullName.trim(),
-        email: email.trim(),
-        role: roleMap[role],
-        department: role === 'empresa' ? 'Dirección' : role === 'empleado' ? 'Operaciones' : 'Cliente',
-        created_at: new Date().toISOString(),
-        updated_at: new Date().toISOString(),
-      });
-      if (profileError) console.error('Error al crear el perfil del usuario', profileError);
-
       // Si es cliente, también crear en clients
       if (role === 'cliente') {
         const { error: clientError } = await supabase.from('clients').insert({
@@ -138,7 +125,6 @@ export default function Registro() {
           email: email.trim(),
           status: 'activo',
           created_at: new Date().toISOString(),
-          updated_at: new Date().toISOString(),
         });
         if (clientError) console.error('Error al crear el registro de cliente', clientError);
       }

@@ -31,17 +31,33 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const loadUser = useCallback(async () => {
     setLoading(true); // siempre bloquear antes de verificar para que RoleGuard no redirija
+
+    // Red de seguridad: si algo cuelga más de 10 s, soltamos el loading
+    // y dejamos la app visible en vez de dejar al usuario en pantalla
+    // blanca para siempre.
+    const safetyTimer = setTimeout(() => {
+      console.warn('[AuthContext] loadUser tardó demasiado — liberando loading');
+      setLoading(false);
+    }, 10000);
+
     try {
       const { data: { session }, error: sessionError } = await supabase.auth.getSession();
       if (sessionError) console.error('Error obteniendo la sesión:', sessionError);
 
       if (session?.user) {
-        // Intentar obtener perfil de la tabla profiles
-        const { data: profile } = await supabase
-          .from('profiles')
-          .select('full_name, role, avatar_url, company_id')
-          .eq('id', session.user.id)
-          .maybeSingle();
+        // Intentar obtener perfil de la tabla profiles — con 1 reintento
+        // por si el trigger handle_new_user acaba de insertarlo justo
+        // ahora (race condition típico tras el signUp).
+        let profile: any = null;
+        for (let attempt = 0; attempt < 2; attempt++) {
+          const { data } = await supabase
+            .from('profiles')
+            .select('full_name, role, avatar_url, company_id')
+            .eq('id', session.user.id)
+            .maybeSingle();
+          if (data) { profile = data; break; }
+          if (attempt === 0) await new Promise(r => setTimeout(r, 500));
+        }
 
         // Fallback: si no hay perfil, intentar buscar en clients
         if (!profile) {
@@ -105,9 +121,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       } else {
         setUser(null);
       }
-    } catch {
+    } catch (err) {
+      console.error('[AuthContext] loadUser falló:', err);
       setUser(null);
     } finally {
+      clearTimeout(safetyTimer);
       setLoading(false);
     }
   }, []);
