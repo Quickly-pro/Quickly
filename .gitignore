@@ -56,3 +56,12 @@ supabase/.temp
 
 # checkouts de worktree de Claude Code (no son parte del proyecto)
 .claude/worktrees/
+
+# Carpeta temporal de build con el keystore de firma — NUNCA subir
+# El keystore es la llave privada para firmar Quickly en Google Play.
+# Si se expone en GitHub, cualquiera podría publicar apps falsas firmadas
+# como si fueran tuyas.
+temp-build/
+*.keystore
+*.jks
+signing-key-info.txt

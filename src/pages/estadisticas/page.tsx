@@ -87,14 +87,38 @@ export default function Estadisticas() {
   const [fuelTickets, setFuelTickets] = useState<any[]>([]);
   const [timeRecords, setTimeRecords] = useState<any[]>([]);
   const [clients, setClients] = useState<any[]>([]);
+  // Para el panel de Beneficio Neto necesitamos también las reparaciones y
+  // mantenimientos de vehículos (gasto operativo real registrado por la
+  // empresa). Si la empresa no los usa, saldrán en 0 — igual que con el
+  // combustible, no se inventa nada.
+  const [vehRepairs, setVehRepairs] = useState<any[]>([]);
+  const [vehMaint, setVehMaint] = useState<any[]>([]);
+
+  // Tarifa €/hora por defecto para estimar nóminas desde las horas fichadas.
+  // El dueño puede cambiarla en Configuración; se guarda en localStorage.
+  // Si no hay fichajes, la nómina estimada es 0 — no se añade coste fantasma.
+  const hourRate = useMemo(() => {
+    const raw = typeof window !== 'undefined' ? localStorage.getItem('quickly_hour_rate') : null;
+    const n = raw ? parseFloat(raw) : NaN;
+    return isFinite(n) && n > 0 ? n : 12;
+  }, []);
 
   const fetchAll = useCallback(async () => {
     setLoading(true);
-    const [{ data: inv, error: invErr }, { data: fuel, error: fuelErr }, { data: time, error: timeErr }, { data: cl, error: clErr }] = await Promise.all([
+    const [
+      { data: inv, error: invErr },
+      { data: fuel, error: fuelErr },
+      { data: time, error: timeErr },
+      { data: cl, error: clErr },
+      { data: rep },
+      { data: maint },
+    ] = await Promise.all([
       supabase.from('invoices').select('id, amount, date, client, status'),
       supabase.from('fuel_tickets').select('id, liters, cost, date'),
       supabase.from('time_tracking').select('employee, total_hours, date'),
       supabase.from('clients').select('id, status'),
+      supabase.from('vehicle_repairs').select('id, cost, date').then(r => r).catch(() => ({ data: [] })),
+      supabase.from('vehicle_maintenance').select('id, cost_estimate, date').then(r => r).catch(() => ({ data: [] })),
     ]);
     if (invErr) console.error('Error al cargar las facturas', invErr);
     if (fuelErr) console.error('Error al cargar los tickets de combustible', fuelErr);
@@ -104,6 +128,8 @@ export default function Estadisticas() {
     setFuelTickets(fuel || []);
     setTimeRecords(time || []);
     setClients(cl || []);
+    setVehRepairs(rep || []);
+    setVehMaint(maint || []);
     setLoading(false);
   }, []);
 
@@ -164,6 +190,85 @@ export default function Estadisticas() {
 
   const totalHours = hoursByEmployee.reduce((s, d) => s + d.horas, 0);
 
+  // ──────────────────────────────────────────────────────────────────
+  // Panel de Beneficio (P&L) — todo calculado con datos reales de la BD.
+  // Gastos = combustible + mantenimiento + reparaciones + nómina estimada.
+  // Si una categoría no tiene registros, suma 0 (no se inventan).
+  // ──────────────────────────────────────────────────────────────────
+  const monthlyExpenses = useMemo(() => {
+    const yr = selectedYear;
+    const fuelByMonth = Array(12).fill(0);
+    fuelTickets.filter(f => byYear(f.date, yr)).forEach(f => {
+      fuelByMonth[new Date(f.date).getMonth()] += Number(f.cost || 0);
+    });
+
+    const repairByMonth = Array(12).fill(0);
+    vehRepairs.filter(r => byYear(r.date, yr)).forEach(r => {
+      repairByMonth[new Date(r.date).getMonth()] += Number(r.cost || 0);
+    });
+
+    const maintByMonth = Array(12).fill(0);
+    vehMaint.filter(m => byYear(m.date, yr)).forEach(m => {
+      maintByMonth[new Date(m.date).getMonth()] += Number(m.cost_estimate || 0);
+    });
+
+    // Nómina estimada = horas fichadas del mes × tarifa configurada.
+    // Solo se cuenta si el empleado fichó realmente ese mes.
+    const payrollByMonth = Array(12).fill(0);
+    timeRecords.filter(t => byYear(t.date, yr)).forEach(t => {
+      payrollByMonth[new Date(t.date).getMonth()] += Number(t.total_hours || 0) * hourRate;
+    });
+
+    return MONTHS.map((m, i) => ({
+      month: m,
+      combustible: Math.round(fuelByMonth[i]),
+      mantenimiento: Math.round(maintByMonth[i]),
+      reparaciones: Math.round(repairByMonth[i]),
+      nomina: Math.round(payrollByMonth[i]),
+      total: Math.round(fuelByMonth[i] + maintByMonth[i] + repairByMonth[i] + payrollByMonth[i]),
+    }));
+  }, [fuelTickets, vehRepairs, vehMaint, timeRecords, selectedYear, hourRate]);
+
+  const totalExpenses = monthlyExpenses.reduce((s, m) => s + m.total, 0);
+  const totalFuelCost = monthlyExpenses.reduce((s, m) => s + m.combustible, 0);
+  const totalMaintCost = monthlyExpenses.reduce((s, m) => s + m.mantenimiento, 0);
+  const totalRepairCost = monthlyExpenses.reduce((s, m) => s + m.reparaciones, 0);
+  const totalPayroll = monthlyExpenses.reduce((s, m) => s + m.nomina, 0);
+
+  const totalProfit = totalSales - totalExpenses;
+  const profitMargin = totalSales > 0 ? (totalProfit / totalSales) * 100 : 0;
+
+  // Mismo cálculo para el año anterior (para el trend %)
+  const totalExpensesPrev = useMemo(() => {
+    const yr = selectedYear - 1;
+    let sum = 0;
+    fuelTickets.filter(f => byYear(f.date, yr)).forEach(f => { sum += Number(f.cost || 0); });
+    vehRepairs.filter(r => byYear(r.date, yr)).forEach(r => { sum += Number(r.cost || 0); });
+    vehMaint.filter(m => byYear(m.date, yr)).forEach(m => { sum += Number(m.cost_estimate || 0); });
+    timeRecords.filter(t => byYear(t.date, yr)).forEach(t => { sum += Number(t.total_hours || 0) * hourRate; });
+    return Math.round(sum);
+  }, [fuelTickets, vehRepairs, vehMaint, timeRecords, selectedYear, hourRate]);
+  const totalProfitPrev = totalSalesPrev - totalExpensesPrev;
+
+  const monthlyProfitData = useMemo(() => {
+    return MONTHS.map((m, i) => {
+      const ingresos = current.salesData[i]?.ventas || 0;
+      const gastos = monthlyExpenses[i]?.total || 0;
+      return { month: m, ingresos, gastos, beneficio: ingresos - gastos };
+    });
+  }, [current, monthlyExpenses]);
+
+  // Desglose en tarta solo con categorías que tienen datos reales > 0
+  const expenseBreakdown = useMemo(() => {
+    const items = [
+      { name: 'Combustible',   value: Math.round(totalFuelCost),   color: '#3b82f6' },
+      { name: 'Nómina estim.', value: Math.round(totalPayroll),    color: '#f97316' },
+      { name: 'Mantenimiento', value: Math.round(totalMaintCost),  color: '#10b981' },
+      { name: 'Reparaciones',  value: Math.round(totalRepairCost), color: '#ef4444' },
+    ];
+    return items.filter(i => i.value > 0);
+  }, [totalFuelCost, totalPayroll, totalMaintCost, totalRepairCost]);
+
   const clientStatusData = useMemo(() => {
     const map = new Map<string, number>();
     clients.forEach(c => { const s = c.status || 'activo'; map.set(s, (map.get(s) || 0) + 1); });
@@ -220,6 +325,115 @@ export default function Estadisticas() {
           <TrendCard label="Combustible" value={`${totalFuel.toLocaleString()}L`} trend={pct(totalFuel, totalFuelPrev)} trendLabel={`vs ${selectedYear - 1}`} color="#3b82f6" icon="ri-gas-station-line" sparkData={current.fuelData} sparkKey="litros" />
           <TrendCard label="Horas Trabajadas" value={`${totalHours}h`} trend={pct(totalHours, hoursByEmployeePrev)} trendLabel={`vs ${selectedYear - 1}`} color="#10b981" icon="ri-time-line" sparkData={hoursByEmployee} sparkKey="horas" />
           <TrendCard label="Clientes" value={String(clients.length)} trend={0} trendLabel="total" color="#8b5cf6" icon="ri-team-line" sparkData={[]} sparkKey="value" />
+        </div>
+
+        {/* ──────────── Panel de Beneficio (P&L) ──────────── */}
+        {/* Ingresos − Gastos operativos reales. Si no hay datos, sale 0. */}
+        <div className="bg-white dark:bg-slate-900 rounded-xl border border-gray-100 dark:border-slate-700 p-5">
+          <div className="flex items-center justify-between mb-4 gap-3 flex-wrap">
+            <div>
+              <h3 className="font-semibold text-gray-800 dark:text-slate-100">
+                Beneficio {selectedYear}
+              </h3>
+              <p className="text-xs text-gray-500 dark:text-slate-400 mt-0.5">
+                Ingresos reales menos gastos operativos registrados
+              </p>
+            </div>
+            <div className={`text-right ${totalProfit >= 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-red-500 dark:text-red-400'}`}>
+              <p className="text-3xl font-bold">
+                {totalProfit >= 0 ? '+' : ''}{formatMoney(totalProfit, { decimals: 0 })}
+              </p>
+              <p className="text-xs">
+                Margen {profitMargin.toFixed(1)}%
+                {totalProfitPrev !== 0 && (
+                  <span className="ml-2 text-gray-400 dark:text-slate-500">
+                    · vs {selectedYear - 1}: {totalProfitPrev >= 0 ? '+' : ''}{formatMoney(totalProfitPrev, { decimals: 0 })}
+                  </span>
+                )}
+              </p>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 mb-5">
+            <div className="rounded-lg border border-emerald-200 dark:border-emerald-800/40 bg-emerald-50/40 dark:bg-emerald-900/10 p-3">
+              <p className="text-xs uppercase tracking-wide text-emerald-700 dark:text-emerald-400 font-medium">Ingresos</p>
+              <p className="text-xl font-bold text-emerald-700 dark:text-emerald-300 mt-1">
+                {formatMoney(totalSales, { decimals: 0 })}
+              </p>
+              <p className="text-[11px] text-gray-500 dark:text-slate-400 mt-0.5">Facturas emitidas</p>
+            </div>
+            <div className="rounded-lg border border-red-200 dark:border-red-800/40 bg-red-50/40 dark:bg-red-900/10 p-3">
+              <p className="text-xs uppercase tracking-wide text-red-700 dark:text-red-400 font-medium">Gastos</p>
+              <p className="text-xl font-bold text-red-700 dark:text-red-300 mt-1">
+                {formatMoney(totalExpenses, { decimals: 0 })}
+              </p>
+              <p className="text-[11px] text-gray-500 dark:text-slate-400 mt-0.5">
+                Combustible + nómina + mantenimiento
+              </p>
+            </div>
+            <div className={`rounded-lg border p-3 ${totalProfit >= 0 ? 'border-emerald-200 dark:border-emerald-800/40 bg-emerald-50 dark:bg-emerald-900/20' : 'border-red-200 dark:border-red-800/40 bg-red-50 dark:bg-red-900/20'}`}>
+              <p className={`text-xs uppercase tracking-wide font-medium ${totalProfit >= 0 ? 'text-emerald-800 dark:text-emerald-300' : 'text-red-800 dark:text-red-300'}`}>
+                {totalProfit >= 0 ? 'Beneficio neto' : 'Pérdida neta'}
+              </p>
+              <p className={`text-xl font-bold mt-1 ${totalProfit >= 0 ? 'text-emerald-800 dark:text-emerald-200' : 'text-red-800 dark:text-red-200'}`}>
+                {totalProfit >= 0 ? '+' : ''}{formatMoney(totalProfit, { decimals: 0 })}
+              </p>
+              <p className="text-[11px] text-gray-500 dark:text-slate-400 mt-0.5">Margen {profitMargin.toFixed(1)}%</p>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 lg:grid-cols-3 gap-5">
+            {/* Gráfico mensual: ingresos vs gastos + línea de beneficio */}
+            <div className="lg:col-span-2">
+              <p className="text-xs font-medium text-gray-500 dark:text-slate-400 mb-2 uppercase tracking-wide">
+                Evolución mensual
+              </p>
+              <div style={{ width: '100%', height: 260 }}>
+                <ResponsiveContainer>
+                  <AreaChart data={monthlyProfitData}>
+                    <CartesianGrid strokeDasharray="3 3" stroke="#e5e7eb" strokeOpacity={0.3} />
+                    <XAxis dataKey="month" axisLine={false} tickLine={false} tick={{ fontSize: 11 }} />
+                    <YAxis axisLine={false} tickLine={false} tick={{ fontSize: 11 }} tickFormatter={(v) => `${getCurrencySymbol()}${(v / 1000).toFixed(0)}k`} />
+                    <Tooltip formatter={(v: number, name: string) => [formatMoney(v, { decimals: 0 }), name]} />
+                    <Legend wrapperStyle={{ fontSize: 11 }} />
+                    <Area type="monotone" dataKey="ingresos" stroke="#10b981" fill="#10b981" fillOpacity={0.15} name="Ingresos" />
+                    <Area type="monotone" dataKey="gastos"   stroke="#ef4444" fill="#ef4444" fillOpacity={0.15} name="Gastos" />
+                    <Line type="monotone" dataKey="beneficio" stroke="#f97316" strokeWidth={2.5} dot={{ r: 3 }} name="Beneficio" />
+                  </AreaChart>
+                </ResponsiveContainer>
+              </div>
+            </div>
+
+            {/* Desglose de gastos en tarta */}
+            <div>
+              <p className="text-xs font-medium text-gray-500 dark:text-slate-400 mb-2 uppercase tracking-wide">
+                Desglose de gastos
+              </p>
+              {expenseBreakdown.length === 0 ? (
+                <div className="h-[260px] flex items-center justify-center text-center text-sm text-gray-400 dark:text-slate-500">
+                  Aún no has registrado gastos este año
+                </div>
+              ) : (
+                <div style={{ width: '100%', height: 260 }}>
+                  <ResponsiveContainer>
+                    <PieChart>
+                      <Pie data={expenseBreakdown} dataKey="value" nameKey="name" cx="50%" cy="50%" innerRadius={45} outerRadius={85} paddingAngle={2}>
+                        {expenseBreakdown.map((e, i) => <Cell key={i} fill={e.color} />)}
+                      </Pie>
+                      <Tooltip formatter={(v: number) => formatMoney(v, { decimals: 0 })} />
+                      <Legend wrapperStyle={{ fontSize: 11 }} iconSize={8} />
+                    </PieChart>
+                  </ResponsiveContainer>
+                </div>
+              )}
+            </div>
+          </div>
+
+          <p className="text-[11px] text-gray-400 dark:text-slate-500 mt-4">
+            Todas las cifras salen de los datos reales registrados en Quickly.
+            La <b>nómina estimada</b> se calcula con las horas fichadas × {formatMoney(hourRate, { decimals: 0 })}/h
+            (puedes cambiar la tarifa en Configuración).
+          </p>
         </div>
 
         {/* YoY */}

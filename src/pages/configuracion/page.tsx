@@ -183,6 +183,9 @@ export default function Configuracion() {
     language: localStorage.getItem('quickly_lang') || 'es',
     currency: localStorage.getItem('quickly_currency') || 'EUR',
     timezone: localStorage.getItem('quickly_timezone') || 'Europe/Madrid',
+    // Tarifa por hora usada para estimar la nómina en el panel de Beneficio
+    // de Estadísticas. Se guarda en localStorage y el panel la lee directo.
+    hourRate: localStorage.getItem('quickly_hour_rate') || '12',
   });
 
   const [saved, setSaved] = useState(false);
@@ -231,7 +234,7 @@ export default function Configuracion() {
     setSettings((s) => {
       const next = { ...s, [key]: !s[key] };
       // Guardar solo los interruptores booleanos (no idioma/moneda/zona horaria)
-      const { language: _l, currency: _c, timezone: _tz, ...toggleValues } = next;
+      const { language: _l, currency: _c, timezone: _tz, hourRate: _hr, ...toggleValues } = next;
       localStorage.setItem('quickly_toggles', JSON.stringify(toggleValues));
       return next;
     });
@@ -242,6 +245,8 @@ export default function Configuracion() {
     localStorage.setItem('quickly_lang', settings.language);
     localStorage.setItem('quickly_currency', settings.currency);
     localStorage.setItem('quickly_timezone', settings.timezone);
+    const hr = parseFloat(String(settings.hourRate || '12'));
+    localStorage.setItem('quickly_hour_rate', isFinite(hr) && hr > 0 ? String(hr) : '12');
     setSaved(true);
     setTimeout(() => setSaved(false), 3000);
   };
@@ -539,6 +544,31 @@ export default function Configuracion() {
             >
               {CURRENCIES.map(c => <option key={c.value} value={c.value}>{c.label}</option>)}
             </select>
+          </div>
+
+          {/* Tarifa €/hora para estimar nómina en Estadísticas → Beneficio */}
+          <div>
+            <label className="text-sm font-medium text-gray-700 dark:text-slate-200 mb-1.5 block">
+              <i className="ri-briefcase-line mr-1" />
+              Tarifa / hora para nómina estimada
+            </label>
+            <div className="relative">
+              <input
+                type="number"
+                step="0.5"
+                min="0"
+                value={settings.hourRate}
+                onChange={(e) => setSettings({ ...settings, hourRate: e.target.value })}
+                className="w-full px-3 py-2.5 pr-20 bg-gray-50 dark:bg-slate-800 border border-gray-200 dark:border-slate-600 rounded-lg text-sm text-gray-800 dark:text-slate-100 outline-none"
+              />
+              <span className="absolute right-3 top-1/2 -translate-y-1/2 text-xs text-gray-400 dark:text-slate-500">
+                / hora
+              </span>
+            </div>
+            <p className="text-xs text-gray-400 dark:text-slate-500 mt-1">
+              Se usa solo para estimar el coste de nómina en Estadísticas → Beneficio.
+              No afecta a pagos reales a empleados.
+            </p>
           </div>
 
           {/* Timezone */}
