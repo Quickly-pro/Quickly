@@ -7,6 +7,7 @@
 // "retirar buzón" si la feature está activa.
 // =============================================================
 import { useState, useEffect, useMemo, useCallback } from 'react';
+import { createPortal } from 'react-dom';
 import { supabase } from '@/lib/supabase';
 import { useAuth } from '@/context/AuthContext';
 import { useCompanyFeatures } from '@/hooks/useCompanyFeatures';
@@ -250,19 +251,18 @@ export default function IncidClientes() {
         </div>
       )}
 
-      {/* Modal nueva incidencia — pegado ARRIBA y cierra al clic fuera.
-          El scroll vive SOLO en el overlay: el modal crece lo que necesite
-          y el usuario hace scroll dentro del overlay para alcanzar los
-          botones de abajo. Sin esto había doble scroll y el modal se
-          cortaba sin que se pudieran ver "Cancelar" ni "Crear". */}
-      {showNew && (
+      {/* Modal nueva incidencia — montado en PORTAL directo al <body> para
+          escapar cualquier containing block que el Layout pueda estar
+          creando (transition-all, overflow-auto, etc.). Esa era la causa
+          real de que el modal se cortara a mitad de pantalla. */}
+      {showNew && createPortal(
         <div
-          className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm overflow-y-auto"
+          className="fixed inset-0 z-[9999] bg-black/60 backdrop-blur-sm overflow-y-auto"
           onClick={() => setShowNew(false)}
         >
-          <div className="min-h-full flex items-start justify-center p-4 pt-10 sm:pt-16 pb-10">
+          <div className="px-4 py-10">
             <div
-              className={`${CARD} w-full max-w-lg p-5 space-y-3 my-auto`}
+              className={`${CARD} w-full max-w-lg p-5 space-y-3 mx-auto`}
               onClick={(e) => e.stopPropagation()}
             >
             <div className="flex items-center justify-between">
@@ -323,7 +323,8 @@ export default function IncidClientes() {
             </div>
             </div>
           </div>
-        </div>
+        </div>,
+        document.body
       )}
     </div>
   );
