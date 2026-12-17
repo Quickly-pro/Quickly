@@ -619,15 +619,18 @@ export default function HojaPedidos() {
         </>
       )}
 
-      {/* Nuevo pedido — pegado ARRIBA (no al centro) + click fuera cierra */}
+      {/* Nuevo pedido — pegado ARRIBA (no al centro) + click fuera cierra.
+          El scroll vive SOLO en el overlay; el modal crece lo que necesite.
+          Antes el doble overflow cortaba el botón de guardar. */}
       {showNewOrder && (
         <div
-          className="fixed inset-0 z-[90] flex items-start justify-center p-4 pt-10 sm:pt-16 bg-black/50 backdrop-blur-sm overflow-y-auto"
+          className="fixed inset-0 z-[90] bg-black/50 backdrop-blur-sm overflow-y-auto"
           onClick={() => setShowNewOrder(false)}
         >
+          <div className="min-h-full flex items-start justify-center p-4 pt-10 sm:pt-16 pb-10">
           <div
             onClick={(e) => e.stopPropagation()}
-            className="bg-white dark:bg-slate-900 rounded-2xl border border-gray-100 dark:border-slate-700 shadow-2xl w-full max-w-lg max-h-[85vh] overflow-y-auto"
+            className="bg-white dark:bg-slate-900 rounded-2xl border border-gray-100 dark:border-slate-700 shadow-2xl w-full max-w-lg my-auto"
           >
               <div className="px-5 py-4 border-b border-gray-100 dark:border-slate-700 flex items-center justify-between">
                 <p className="font-semibold text-gray-800 dark:text-slate-100">Nuevo pedido</p>
@@ -699,6 +702,7 @@ export default function HojaPedidos() {
                 </div>
               </div>
             </div>
+          </div>
           </div>
       )}
     </div>

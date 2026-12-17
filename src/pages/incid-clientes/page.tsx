@@ -250,16 +250,21 @@ export default function IncidClientes() {
         </div>
       )}
 
-      {/* Modal nueva incidencia — pegado ARRIBA y cierra al clic fuera */}
+      {/* Modal nueva incidencia — pegado ARRIBA y cierra al clic fuera.
+          El scroll vive SOLO en el overlay: el modal crece lo que necesite
+          y el usuario hace scroll dentro del overlay para alcanzar los
+          botones de abajo. Sin esto había doble scroll y el modal se
+          cortaba sin que se pudieran ver "Cancelar" ni "Crear". */}
       {showNew && (
         <div
-          className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-start justify-center p-4 pt-10 sm:pt-16 overflow-y-auto"
+          className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm overflow-y-auto"
           onClick={() => setShowNew(false)}
         >
-          <div
-            className={`${CARD} w-full max-w-lg p-5 space-y-3 max-h-[85vh] overflow-y-auto`}
-            onClick={(e) => e.stopPropagation()}
-          >
+          <div className="min-h-full flex items-start justify-center p-4 pt-10 sm:pt-16 pb-10">
+            <div
+              className={`${CARD} w-full max-w-lg p-5 space-y-3 my-auto`}
+              onClick={(e) => e.stopPropagation()}
+            >
             <div className="flex items-center justify-between">
               <h3 className="text-lg font-bold text-gray-800 dark:text-slate-100">Nueva incidencia de cliente</h3>
               <button onClick={() => setShowNew(false)} className="w-8 h-8 flex items-center justify-center text-gray-400 hover:text-gray-600 dark:hover:text-slate-200">
@@ -315,6 +320,7 @@ export default function IncidClientes() {
               <button onClick={createIncident} disabled={saving} className={BTN_PRIMARY}>
                 {saving ? 'Guardando...' : 'Crear incidencia'}
               </button>
+            </div>
             </div>
           </div>
         </div>
