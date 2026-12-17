@@ -115,33 +115,54 @@ export default function Empleados() {
       if (e.name)  byName.set(e.name.toLowerCase(),  e);
     });
 
-    // Fusionar con miembros reales (perfiles vinculados por código)
-    // Esto garantiza que un empleado que se unió con código aparezca aunque
-    // no haya aún una fila en `employees`.
+    // Fusionar con miembros reales (perfiles vinculados por código).
+    // Dedupe por user_id Y email Y nombre normalizado — si una persona
+    // aparece en `employees` Y en `profiles`, solo sale UNA card.
+    const normalizeName = (s: string) =>
+      (s || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').trim().replace(/\s+/g, ' ');
+
+    const byUserId = new Map<string, Employee>();
+    baseEmp.forEach(e => {
+      const uid = (e as any).user_id;
+      if (uid) byUserId.set(uid, e);
+    });
+
     (membersRes.data || []).forEach((m: any) => {
       if (!m?.id || m.role !== 'empleado') return;
-      // Si ya tenemos la ficha por nombre o por email, enriquecemos con el user_id
-      const nameKey = (m.full_name || '').toLowerCase();
-      const existing = byName.get(nameKey);
+      const nameKey  = normalizeName(m.full_name);
+      const emailKey = (m.email || '').toLowerCase().trim();
+
+      // Buscar por user_id, email o nombre
+      const existing =
+        byUserId.get(m.id) ||
+        (emailKey && byEmail.get(emailKey)) ||
+        (nameKey  && baseEmp.find(e => normalizeName(e.name) === nameKey));
+
       if (existing) {
         (existing as any).user_id = m.id;
+        if (!existing.email && m.email) existing.email = m.email;
+        byUserId.set(m.id, existing);
         return;
       }
-      // Si no existe, creamos una fila virtual para la UI
-      baseEmp.push({
+
+      // Nueva fila virtual (persona vinculada sin ficha manual)
+      const virt: Employee = {
         id: -Math.abs(Number(`0x${(m.id || '').slice(0,6)}`) || Date.now()) as any,
         name: m.full_name || 'Sin nombre',
         role: 'Repartidor',
         department: 'Operaciones',
         phone: '',
-        email: '',
+        email: m.email || '',
         avatar_url: '',
         hours_this_month: 0,
         routes_completed: 0,
         supervisor_id: null,
-        // @ts-ignore — campo extra útil para el chat
+        // @ts-ignore — campo extra útil para el chat y el borrado
         user_id: m.id,
-      } as Employee);
+      } as Employee;
+      baseEmp.push(virt);
+      byUserId.set(m.id, virt);
+      if (emailKey) byEmail.set(emailKey, virt);
     });
 
     setEmployees(baseEmp);
@@ -156,8 +177,38 @@ export default function Empleados() {
   const [confirmDeleteEmpId, setConfirmDeleteEmpId] = useState<number | null>(null);
 
   const deleteEmployee = async (id: number) => {
-    const { error } = await supabase.from('employees').delete().eq('id', id);
-    if (error) console.error('Error al eliminar el empleado', error);
+    // Buscar el empleado en memoria para saber si tiene cuenta vinculada
+    // (user_id del perfil) o es solo una ficha manual sin cuenta.
+    const emp = employees.find(e => e.id === id);
+    const userId = emp ? (emp as any).user_id : null;
+    const email  = emp?.email || null;
+
+    // 1) Borrar la fila de employees (si tiene un id real, no virtual).
+    //    Los virtuales llevan id negativo y no existen en la tabla.
+    if (id > 0) {
+      const { error } = await supabase.from('employees').delete().eq('id', id);
+      if (error) console.error('Error al eliminar la ficha del empleado', error);
+    }
+
+    // 2) Desvincular el perfil: poner su company_id a NULL para que el
+    //    usuario deje de aparecer como empleado de esta empresa. Sin
+    //    esto, el merge lo volvía a añadir al recargar la lista y parecia
+    //    que se duplicaba en lugar de eliminarse.
+    if (userId) {
+      const { error } = await supabase
+        .from('profiles')
+        .update({ company_id: null })
+        .eq('id', userId);
+      if (error) console.error('Error al desvincular el perfil del empleado', error);
+    } else if (email) {
+      // Si no tenemos user_id pero sí email, intentamos por email
+      const { error } = await supabase
+        .from('profiles')
+        .update({ company_id: null })
+        .eq('email', email.toLowerCase().trim());
+      if (error) console.error('Error al desvincular el perfil por email', error);
+    }
+
     setConfirmDeleteEmpId(null);
     fetchData();
   };
