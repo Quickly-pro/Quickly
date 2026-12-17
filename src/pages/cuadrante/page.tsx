@@ -201,19 +201,37 @@ export default function Cuadrante() {
     loadData();
   }, [loadData]);
 
+  // Para el empleado: buscar su ficha en `employees` priorizando el email
+  // (único y robusto) y con fallback al nombre normalizado (minúsculas,
+  // sin espacios extra, sin acentos). Esto evita el bug donde el empleado
+  // no se encontraba a sí mismo por una mayúscula o un espacio distintos.
+  const normalize = (s: string) =>
+    (s || '')
+      .toLowerCase()
+      .normalize('NFD')
+      .replace(/[̀-ͯ]/g, '')
+      .trim()
+      .replace(/\s+/g, ' ');
+
   const displayedEmployees = useMemo(() => {
     if (isEmpresa) return employees;
-    if (!profile.full_name) return [];
-    const me = employees.find(e => e.name === profile.full_name);
+    if (!profile.email && !profile.full_name) return [];
+    const emailLower = (profile.email || '').toLowerCase().trim();
+    const nameNorm = normalize(profile.full_name);
+    const me =
+      // 1) match por email (lo más fiable)
+      employees.find(e => e.email && e.email.toLowerCase().trim() === emailLower) ||
+      // 2) match por nombre normalizado (ignora mayúsculas, acentos, espacios)
+      employees.find(e => normalize(e.name) === nameNorm);
     return me ? [me] : [];
-  }, [employees, isEmpresa, profile.full_name]);
+  }, [employees, isEmpresa, profile.full_name, profile.email]);
 
   const mySwaps = useMemo(() => {
     if (isEmpresa) return swapRequests;
-    if (!profile.full_name || !displayedEmployees.length) return [];
+    if (!displayedEmployees.length) return [];
     const myId = displayedEmployees[0]?.id;
     return swapRequests.filter(s => s.requester_employee_id === myId || s.target_employee_id === myId);
-  }, [swapRequests, isEmpresa, profile.full_name, displayedEmployees]);
+  }, [swapRequests, isEmpresa, displayedEmployees]);
 
   const getShift = (employeeId: number, dayIndex: number): Shift | undefined =>
     shifts.find(s => s.employee_id === employeeId && s.day_index === dayIndex);
