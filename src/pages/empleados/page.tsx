@@ -207,23 +207,23 @@ export default function Empleados() {
       console.log('[deleteEmployee] filas borradas de employees:', count);
     }
 
-    // 2) Desvincular el perfil (si tiene cuenta propia). Sin esto el merge
-    //    lo volvía a añadir al recargar y parecía "duplicado".
+    // 2) Desvincular el perfil (si tiene cuenta propia). Usamos una RPC
+    //    con SECURITY DEFINER porque las policies de `profiles` solo
+    //    dejan al dueño del perfil modificarlo, NO al dueño de la empresa.
+    //    La RPC verifica que el empleado está en TU empresa antes de
+    //    desvincularlo.
     let profileUnlinked = false;
-    if (userId) {
-      const { error, count } = await supabase
-        .from('profiles')
-        .update({ company_id: null }, { count: 'exact' })
-        .eq('id', userId);
-      if (error) console.error('[deleteEmployee] error desvincular profile por id:', error);
-      else profileUnlinked = (count ?? 0) > 0;
-    } else if (email) {
-      const { error, count } = await supabase
-        .from('profiles')
-        .update({ company_id: null }, { count: 'exact' })
-        .eq('email', email.toLowerCase().trim());
-      if (error) console.error('[deleteEmployee] error desvincular profile por email:', error);
-      else profileUnlinked = (count ?? 0) > 0;
+    if (userId || email) {
+      const { data, error } = await supabase.rpc('remove_employee_from_company', {
+        p_employee_profile_id: userId,
+        p_employee_email: email,
+      });
+      if (error) {
+        console.error('[deleteEmployee] RPC error:', error);
+      } else {
+        console.log('[deleteEmployee] RPC resultado:', data);
+        profileUnlinked = (data as any)?.success === true && ((data as any)?.updated ?? 0) > 0;
+      }
     }
 
     console.log('[deleteEmployee] resultado:', { empDeleted, profileUnlinked, isVirtual });
