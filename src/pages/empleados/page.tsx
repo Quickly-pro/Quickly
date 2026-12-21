@@ -177,47 +177,72 @@ export default function Empleados() {
   const [confirmDeleteEmpId, setConfirmDeleteEmpId] = useState<number | string | null>(null);
 
   const deleteEmployee = async (id: number | string) => {
-    // Buscar el empleado en memoria para saber si tiene cuenta vinculada
-    // (user_id del perfil) o es solo una ficha manual sin cuenta.
+    console.log('[deleteEmployee] called with id:', id, 'type:', typeof id);
     const emp = employees.find(e => e.id === id);
-    const userId = emp ? (emp as any).user_id : null;
+    if (!emp) {
+      alert('No se encontro al empleado en la lista (id=' + id + '). Recarga e intenta de nuevo.');
+      setConfirmDeleteEmpId(null);
+      return;
+    }
+    const userId = (emp as any).user_id || null;
     const email  = emp?.email || null;
 
-    // 1) Borrar la fila de employees si es un id REAL de la BD.
-    //    IDs reales de employees son UUID (string). Los virtuales
-    //    (de miembros solo-profile) llevan id numerico negativo y no
-    //    existen en la tabla. Antes la condicion era `id > 0` lo cual
-    //    con un string UUID da siempre false — y los empleados reales
-    //    NUNCA se borraban. Por eso parecian no eliminarse.
-    const isRealId = typeof id === 'string' || (typeof id === 'number' && id > 0);
-    if (isRealId) {
-      const { error } = await supabase.from('employees').delete().eq('id', id);
+    // UNA SOLA estrategia: si el emp.id es un negativo numerico, es virtual
+    // (solo existe en profiles). Si no, es una fila real de la tabla employees.
+    const isVirtual = typeof id === 'number' && id < 0;
+
+    let empDeleted = false;
+    if (!isVirtual) {
+      // Borrar por id (sea UUID string o numero positivo).
+      const { error, count } = await supabase
+        .from('employees')
+        .delete({ count: 'exact' })
+        .eq('id', id);
       if (error) {
-        console.error('Error al eliminar la ficha del empleado', error);
-        alert('No se pudo eliminar el empleado: ' + error.message);
+        console.error('[deleteEmployee] error eliminar employees:', error);
+        alert('No se pudo eliminar la ficha del empleado.\n\nDetalle: ' + error.message);
         return;
       }
+      empDeleted = (count ?? 0) > 0;
+      console.log('[deleteEmployee] filas borradas de employees:', count);
     }
 
-    // 2) Desvincular el perfil: poner su company_id a NULL para que el
-    //    usuario deje de aparecer como empleado de esta empresa. Sin
-    //    esto, el merge lo volvía a añadir al recargar la lista y parecia
-    //    que se duplicaba en lugar de eliminarse.
+    // 2) Desvincular el perfil (si tiene cuenta propia). Sin esto el merge
+    //    lo volvía a añadir al recargar y parecía "duplicado".
+    let profileUnlinked = false;
     if (userId) {
-      const { error } = await supabase
+      const { error, count } = await supabase
         .from('profiles')
-        .update({ company_id: null })
+        .update({ company_id: null }, { count: 'exact' })
         .eq('id', userId);
-      if (error) console.error('Error al desvincular el perfil del empleado', error);
+      if (error) console.error('[deleteEmployee] error desvincular profile por id:', error);
+      else profileUnlinked = (count ?? 0) > 0;
     } else if (email) {
-      // Si no tenemos user_id pero sí email, intentamos por email
-      const { error } = await supabase
+      const { error, count } = await supabase
         .from('profiles')
-        .update({ company_id: null })
+        .update({ company_id: null }, { count: 'exact' })
         .eq('email', email.toLowerCase().trim());
-      if (error) console.error('Error al desvincular el perfil por email', error);
+      if (error) console.error('[deleteEmployee] error desvincular profile por email:', error);
+      else profileUnlinked = (count ?? 0) > 0;
     }
 
+    console.log('[deleteEmployee] resultado:', { empDeleted, profileUnlinked, isVirtual });
+
+    // Si no borramos nada en ningun sitio, avisamos. Esto indica que hay
+    // un problema de permisos (RLS) o de identificadores.
+    if (!empDeleted && !profileUnlinked) {
+      alert('No se pudo eliminar al empleado "' + (emp?.name || '') + '".\n\n' +
+            'Posibles causas:\n' +
+            '• La fila ya habia sido eliminada (recarga la pagina).\n' +
+            '• El empleado no esta en tu empresa.\n' +
+            '• Problema temporal de conexion.');
+      setConfirmDeleteEmpId(null);
+      return;
+    }
+
+    // Quitar del estado local inmediatamente para que el usuario vea la
+    // eliminacion sin esperar al refetch (que puede tardar por el round trip).
+    setEmployees(prev => prev.filter(e => e.id !== id));
     setConfirmDeleteEmpId(null);
     fetchData();
   };
