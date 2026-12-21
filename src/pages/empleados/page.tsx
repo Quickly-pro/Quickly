@@ -174,20 +174,29 @@ export default function Empleados() {
     fetchData();
   }, [fetchData]);
 
-  const [confirmDeleteEmpId, setConfirmDeleteEmpId] = useState<number | null>(null);
+  const [confirmDeleteEmpId, setConfirmDeleteEmpId] = useState<number | string | null>(null);
 
-  const deleteEmployee = async (id: number) => {
+  const deleteEmployee = async (id: number | string) => {
     // Buscar el empleado en memoria para saber si tiene cuenta vinculada
     // (user_id del perfil) o es solo una ficha manual sin cuenta.
     const emp = employees.find(e => e.id === id);
     const userId = emp ? (emp as any).user_id : null;
     const email  = emp?.email || null;
 
-    // 1) Borrar la fila de employees (si tiene un id real, no virtual).
-    //    Los virtuales llevan id negativo y no existen en la tabla.
-    if (id > 0) {
+    // 1) Borrar la fila de employees si es un id REAL de la BD.
+    //    IDs reales de employees son UUID (string). Los virtuales
+    //    (de miembros solo-profile) llevan id numerico negativo y no
+    //    existen en la tabla. Antes la condicion era `id > 0` lo cual
+    //    con un string UUID da siempre false — y los empleados reales
+    //    NUNCA se borraban. Por eso parecian no eliminarse.
+    const isRealId = typeof id === 'string' || (typeof id === 'number' && id > 0);
+    if (isRealId) {
       const { error } = await supabase.from('employees').delete().eq('id', id);
-      if (error) console.error('Error al eliminar la ficha del empleado', error);
+      if (error) {
+        console.error('Error al eliminar la ficha del empleado', error);
+        alert('No se pudo eliminar el empleado: ' + error.message);
+        return;
+      }
     }
 
     // 2) Desvincular el perfil: poner su company_id a NULL para que el
